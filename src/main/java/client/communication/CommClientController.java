@@ -155,7 +155,8 @@ public class CommClientController {
      */
     public void requestVideoDownloadFromClient(UUID videoId, UUID clientId) {
         clientConnectionsManager.openConnectionToClient(clientId);
-        clientConnectionsManager.sendToClient(clientId, new DownloadVideoRequestMessage());
+        UUID requester_id = interfaceCommDataClient.askRequesterId();
+        clientConnectionsManager.sendToClient(clientId, new DownloadVideoRequestMessage(videoId, requester_id));
     }
 
     /**
@@ -214,3 +215,4 @@ public class CommClientController {
         this.clientConnectionsManager = new ClientConnectionsManager(this);
     }
 }
+
