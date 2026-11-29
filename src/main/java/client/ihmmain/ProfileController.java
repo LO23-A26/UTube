@@ -11,6 +11,7 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Circle;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
 import java.io.File;
@@ -157,6 +158,31 @@ public class ProfileController extends Controller {
 
     private void displayError(String message) {
         error_label.setText(message);
+        error_label.setVisible(true);
+    }
+
+    /** On click on Exporter le profil */
+    @FXML
+    private void exportProfile() {
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        if (data == null) {
+            displayError("Le service d'export de profil est indisponible.");
+            return;
+        }
+
+        // Choose the folder where Data creates the archive of the profile
+        DirectoryChooser directory_chooser = new DirectoryChooser();
+        directory_chooser.setTitle("Exporter le profil");
+        File destination = directory_chooser.showDialog(pseudo_field.getScene().getWindow());
+        if (destination == null) return; // cancelled by the user
+
+        try {
+            data.exportProfileData(destination.getAbsolutePath());
+        } catch (RuntimeException e) {
+            displayError("Impossible d'exporter le profil.");
+            return;
+        }
+        error_label.setText("Profil exporté.");
         error_label.setVisible(true);
     }
 

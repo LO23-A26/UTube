@@ -7,6 +7,9 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
+import javafx.stage.FileChooser;
+
+import java.io.File;
 
 /**
  * Controller of the login screen (mockup 01).
@@ -105,6 +108,31 @@ public class LoginController extends Controller {
             return "Le port doit être un nombre.";
         }
         return null;
+    }
+
+    /** On click on Importer un profil */
+    @FXML
+    private void importProfile() {
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        if (data == null) {
+            showMessage("Le service d'import de profil est indisponible.");
+            return;
+        }
+
+        // Choose the archive of the profile to import (open dialog)
+        FileChooser file_chooser = new FileChooser();
+        file_chooser.setTitle("Importer un profil");
+        file_chooser.getExtensionFilters().add(new FileChooser.ExtensionFilter("Profil UTube", "*.zip"));
+        File source = file_chooser.showOpenDialog(pseudoField.getScene().getWindow());
+        if (source == null) return; // cancelled by the user
+
+        try {
+            data.importProfileData(source.getAbsolutePath());
+        } catch (RuntimeException e) {
+            showMessage("Impossible d'importer le profil.");
+            return;
+        }
+        showMessage("Profil importé : vous pouvez vous connecter.");
     }
 
     /** On click on Créer un profil */
