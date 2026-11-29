@@ -420,14 +420,13 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
     /**
      * Removes a user from the system.
      *
-     * @param user_profile The full user profile to remove.
+     * @param user_id The UUID of the user to remove.
      */
-    public void removeUser(UserFull user_profile){
-        data_client_core.removeRemoteUserFromLocalIndex(user_profile.getSharedInfo().getUuid());
-    }
-
-    public void removeUserById(UUID user_id){
-        data_client_core.removeRemoteUserFromLocalIndex(user_id);
+    @Override
+    public void removeUser(UUID user_id){
+        if (this.data_client_core != null) {
+            this.data_client_core.removeRemoteUserFromLocalIndex(user_id);
+        }
     }
 
 
