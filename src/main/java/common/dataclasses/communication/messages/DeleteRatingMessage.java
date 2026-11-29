@@ -13,6 +13,11 @@ public class DeleteRatingMessage implements ClientMessage {
 
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.deleteRating(rating.getVideoId(), rating.getAuthor().getUuid());
+        try {
+            controller.interfaceCommDataClient.deleteRating(rating.getVideoId(), rating.getAuthor().getUuid());
+        } catch (RuntimeException ex) {
+            // nothing is sent back to the author for a deletion
+            System.getLogger(DeleteRatingMessage.class.getName()).log(System.Logger.Level.ERROR, "Could not delete the rating", ex);
+        }
     }
 }
