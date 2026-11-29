@@ -143,9 +143,9 @@ public interface InterfaceCommClientCallsDataClient {
     /**
      * Removes a user from the system.
      *
-     * @param userId The full user profile to remove.
+     * @param user_id The UUID of the user to remove.
      */
-    public void removeUser(UUID userId);
+    public void removeUser(UUID user_id);
 
     /**
      * Removes a shared video.

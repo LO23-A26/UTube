@@ -8,10 +8,16 @@ import common.dataclasses.Comment;
 import common.dataclasses.Rating;
 import common.exceptions.AccessDeniedException;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
+import common.dataclasses.VideoFormat;
 
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import static java.lang.System.Logger.Level.ERROR;
 
 /**
  * Implementation of the Comm Client calls Dataclient interface
@@ -59,28 +65,66 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      *
      * @param comment The comment object to be added.
      */
-    public void addComment(Comment comment){}
+    public void addComment(Comment comment){
+        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
+        if(video_full != null){
+            video_full.addComment(comment);
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new AddCommentFailed("Can't find the video");
+        }
+    }
 
     /**
      * Edits an existing comment.
      *
      * @param comment The comment object containing updated data.
      */
-    public void editComment(Comment comment){}
+    public void editComment(Comment comment){
+        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
+        if(video_full != null){
+            Comment old_comment = video_full.editComment(comment);
+            if(old_comment == null){
+                throw new EditCommentFailed("Can't find the comment");
+            }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new EditCommentFailed("Can't find the video");
+        }
+    }
 
     /**
      * Adds a rating to a video.
      *
      * @param rating The rating object to be added.
      */
-    public void addRating(Rating rating){}
+    public void addRating(Rating rating){
+        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
+        if(video_full != null){
+            video_full.addRating(rating);
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new AddRatingFailed("Can't find the video");
+        }
+    }
 
     /**
      * Edits an existing rating.
      *
      * @param rating The rating object containing updated data.
      */
-    public void editRating(Rating rating){}
+    public void editRating(Rating rating){
+        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
+        if(video_full != null){
+            Rating old_rating = video_full.editRating(rating);
+            if(old_rating == null){
+                throw new EditRatingFailed("Can't find the comment");
+            }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new EditRatingFailed("Can't find the video");
+        }
+    }
 
     /**
      * Deletes a comment from a video based on video ID and author ID.
@@ -88,7 +132,18 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param video_id The UUID of the video.
      * @param author_uid The UUID of the comment's author.
      */
-    public void deleteComment(UUID video_id, UUID author_uid){}
+    public void deleteComment(UUID video_id, UUID author_uid){
+        VideoFull video_full = data_client_core.getVideoById(video_id);
+        if(video_full != null){
+            Comment comment = video_full.deleteComment(author_uid);
+            if(comment == null){
+                throw new DelCommentFailed("Can't find the comment");
+            }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new DelCommentFailed("Can't find the video");
+        }
+    }
 
     /**
      * Deletes a rating from a video.
@@ -96,7 +151,18 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param video_id The UUID of the video.
      * @param author_uid The UUID of the rating's author.
      */
-    public void deleteRating(UUID video_id, UUID author_uid){}
+    public void deleteRating(UUID video_id, UUID author_uid){
+        VideoFull video_full = data_client_core.getVideoById(video_id);
+        if(video_full != null){
+            Rating rating = video_full.deleteRating(author_uid);
+            if(rating == null){
+                throw new DelRatingFailed("Can't find the rating");
+            }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
+        }else{
+            throw new DelRatingFailed("Can't find the video");
+        }
+    }
 
     /**
      * Marks a video as shared.
@@ -132,10 +198,9 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      *
      * @return UUID representing the requester.
      */
-    @Override 
     public UUID askRequesterId(){
         if (data_client_core == null) {
-            System.err.println("askRequesterId : DataClientCore non branché");
+            DataClientCore.getLogger().log(ERROR,"askRequesterId : DataClientCore non branché");
             return null;
         }
         return data_client_core.getCurrentUserId();
@@ -146,11 +211,95 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      *
      * @param video_id The UUID of the video.
      * @param requester_id The UUID of the user requesting the video.
-     * @return Byte array containing video data.
+     * @return Byte array containing serialized video object and mp4
+     * Byte array look like : mp4 bytes + arbitrary separator of 1000 bytes of value -128 + video object bytes
      */
     public byte[] askVideo(UUID video_id, UUID requester_id){
-        byte[] emptyArr = {};
-        return emptyArr;
+
+        // Recover the video object thanks to video_id
+        VideoFull v;
+        try {
+            v = data_client_core.getUser().getUploadedVideos().get(video_id);
+        }
+        catch (Exception e){
+            throw new RuntimeException(e);
+        }
+
+        // Check is path format is supported
+        if (!VideoFormat.isSupported(Path.of(v.getFilePath()))){
+            throw new RuntimeException("Error : the path of the video is not supported.");
+        }
+
+        // Serialization of mp4 and video object
+        // 1) Serialization of mp4
+        File file = new File(v.getFilePath());
+        byte[] mp4_bytes;
+        try {
+            mp4_bytes = Files.readAllBytes(file.toPath());
+        }
+        catch (IOException e){
+            throw new RuntimeException(e);
+        }
+
+        // 2) Serialization of video object
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] video_object_bytes;
+        ObjectOutputStream out;
+        try {
+            out = new ObjectOutputStream(bos);
+            out.writeObject(v);
+            out.flush();
+            video_object_bytes = bos.toByteArray();
+        } catch (Exception ex) {
+            throw new RuntimeException(ex);
+        }
+
+        // Recover length of 2 bytes array
+        int length_mp4_bytes = mp4_bytes.length;
+        int length_object_bytes = video_object_bytes.length;
+
+        // Final tab with both mp4 and VideoFull object
+        byte[] video_object_and_mp4_bytes = new byte[length_mp4_bytes + length_object_bytes + 1000];
+        for (int i = 0 ; i < length_mp4_bytes ; i++){
+            video_object_and_mp4_bytes[i] = mp4_bytes[i];
+        }
+        // Arbitrary separator : 1000 bytes of value -128
+        for (int i = length_mp4_bytes ; i < length_mp4_bytes + 1000 ; i++){
+            video_object_and_mp4_bytes[i] = -128;
+        }
+        for (int i = 0 ; i < length_object_bytes ; i++){
+            video_object_and_mp4_bytes[length_mp4_bytes + 1000 + i] = video_object_bytes[i];
+        }
+
+        return video_object_and_mp4_bytes;
+    }
+
+    /**
+     * Find the beginning of the separatory in a byte array.
+     *
+     * @param byte_array The byte array in which we search the separatory.
+     * @return int representing the location of the separatory in the array
+     */
+    public int findSeparatory(byte[] byte_array){
+        int start;
+        int start_separatory = 0;
+        boolean check;
+        for (int i = 0 ; i <= byte_array.length - 1000 ; i++){
+            if (byte_array[i] == -128){
+                start = i;
+                check = true;
+                for (int j = start ; j < start + 1000 ; j++){
+                    if (byte_array[j] != -128){
+                        check = false;
+                    }
+                }
+                if (check){
+                    start_separatory = start;
+                    break;
+                }
+            }
+        }
+        return start_separatory;
     }
 
     /**
@@ -160,7 +309,83 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @return VideoLight object representing the saved video.
      */
     public VideoLight saveVideo(byte[] video_file){
-        return null;
+
+        // Recovery of mp4 bytes and video object bytes in 2 tables
+        byte[] mp4_bytes;
+        byte[] video_object_bytes;
+
+        // Finding of the separator location in the array video_file
+        int start_separatory = findSeparatory(video_file);
+
+        // Filling of the 2 tables
+        mp4_bytes = new byte[start_separatory];
+        video_object_bytes = new byte[video_file.length - 1000 - start_separatory];
+
+        for (int i = 0 ; i < start_separatory ; i++){
+            mp4_bytes[i] = video_file[i];
+        }
+
+        for (int i = 0 ; i < video_file.length - 1000 - start_separatory ; i++){
+            video_object_bytes[i] = video_file[i + start_separatory + 1000];
+        }
+
+        // Deserialization and saving of the video object
+        ByteArrayInputStream bis = new ByteArrayInputStream(video_object_bytes);
+        ObjectInput in;
+        try {
+            in = new ObjectInputStream(bis);
+        }
+        catch (Exception ex) {
+            throw new RuntimeException(ex);
+        }
+        VideoFull deserialized_video;
+        try {
+            deserialized_video = (VideoFull) in.readObject();
+        }
+        catch (Exception e){
+            throw new RuntimeException(e);
+        }
+
+        // New path for the mp4
+        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat()).toString();
+
+        // Creation of the corresponding VideoLight object with new UUID and new owner
+        VideoLight saved_video = new VideoLight(
+                UUID.randomUUID(),
+                data_client_core.getUser().getSharedInfo(),
+                deserialized_video.getSharedInfo().getTitle(),
+                deserialized_video.getSharedInfo().getCreator(),
+                deserialized_video.getSharedInfo().getTags()
+        );
+
+        // Creation of new VideoFull object from deserialized one and VideoLight new object
+        VideoFull saved_video_full = new VideoFull(
+                saved_video,
+                output_file_path,
+                deserialized_video.getVideoFormat(),
+                deserialized_video.getRatings(),
+                deserialized_video.getComments()
+        );
+
+        data_client_core.saveLocally(saved_video_full);
+
+        // Deserialization and saving of the mp4
+        FileOutputStream fos;
+        try {
+            fos = new FileOutputStream(output_file_path);
+        }
+        catch (FileNotFoundException e){
+            throw new RuntimeException(e);
+        }
+        try {
+            fos.write(mp4_bytes);
+            fos.close();
+        }
+        catch (IOException e){
+            throw new RuntimeException(e);
+        }
+
+        return saved_video;
     }
 
     /**
@@ -170,7 +395,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param new_video The lightweight video information.
      */
     public void saveNewUser(UserLight new_user, List<VideoLight> new_video){
-        data_client_core.getInterfaceFromICM().notifyNewUser(new_user,new_video);
+        data_client_core.saveNewUserLocalIndex(new_user, new_video);
     }
 
     /**
@@ -180,7 +405,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param video_list The list of videos.
      */
     public void saveFullIndex(List<UserLight> user_list, List<VideoLight> video_list){
-        data_client_core.getInterfaceFromICM().refreshFullDisplay(user_list,video_list);
+        data_client_core.saveFullLocalIndex(user_list, video_list);
     }
 
     /**
@@ -201,13 +426,16 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
 
     /**
      * Removes a user from the system.
-     *fil
-     * @param userId The full user profile to remove.
+     *
+     * @param user_id The UUID of the user to remove.
      */
-    public void removeUser(UUID userId){
-        data_client_core.getConnectedUser().remove(data_client_core.getConnectedUserLight(userId));
-        data_client_core.getInterfaceFromICM().refreshUserList(userId);
+    @Override
+    public void removeUser(UUID user_id){
+        if (this.data_client_core != null) {
+            this.data_client_core.removeRemoteUserFromLocalIndex(user_id);
+        }
     }
+
 
     /**
      * Removes a shared video.
@@ -215,7 +443,11 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param video_id The UUID of the video to remove.
      */
 
-    public void removeSharedVideo(UUID video_id){}
+    public void removeSharedVideo(UUID video_id){
+        if (this.data_client_core != null) {
+            this.data_client_core.removeRemoteVideoFromLocalIndex(video_id);
+        }
+    }
 
     /**
      * Gets the Data client core used by this implementation.

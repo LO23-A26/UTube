@@ -1,28 +1,43 @@
 package client.data;
 
-import common.dataclasses.*;
-
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Map;
-import java.util.HashMap;
-import java.util.HashSet;
+import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
+import common.dataclasses.ContactList;
+import common.dataclasses.UserFull;
+import common.dataclasses.UserLight;
+import common.dataclasses.VideoLight;
+import common.dataclasses.VideoFull;
+import common.dataclasses.VideoFormat;
+import common.dataclasses.Comment;
+import common.dataclasses.Rating;
+import common.dataclasses.Index;
 import common.interfaces.IHMMain.InterfaceDataCallsIHMMain;
 import common.interfaces.comm.InterfaceDataCallsComm;
 
-import java.util.Set;
+
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
+import java.util.HashSet;
+
+import static java.lang.System.Logger.Level.ERROR;
 
 /**
- * @author Lucas Dompnier
- * @version 1.0
+ * @author Lucas Dompnier, Jean Van Gysel
+ * @version 2.0
  */
 public class DataClientCore {
 
+    private static final System.Logger logger = System.getLogger(DataClientCore.class.getName());
+
     private UserFull user;
-    private Set<VideoLight> list_video;
-    private Set<UserLight> connected_user;
+    private Index index_local;
     private ProfileSaver profileSaver;
     private ContactList contact_lists;
     private final IhmMainCallsDataClientImpl impl_interface_for_ICM;
@@ -32,8 +47,8 @@ public class DataClientCore {
     private IhmShareCallsDataClientImpl impl_interface_for_ICS;
 
     public DataClientCore() {
-        this.list_video = new HashSet<>();
-        this.connected_user = new HashSet<>();
+        this.index_local = new Index();
+
         this.profileSaver = new ProfileSaver();
 
         this.impl_interface_for_ICS = new IhmShareCallsDataClientImpl(this);
@@ -41,30 +56,79 @@ public class DataClientCore {
         this.impl_interface_for_comm = new CommClientCallsDataClientImpl(this);
     }
 
-    public IhmMainCallsDataClientImpl getImplInterfaceForICM() {
-        return impl_interface_for_ICM;
+
+    void removeRemoteUserFromLocalIndex(UUID user_id){
+        if (user_id != null){
+            UserLight user_to_remove = null;
+            for (UserLight u : index_local.getUserList()) {
+                if (user_id.equals(u.getUuid())) {
+                    user_to_remove = u;
+                    index_local.getUserList().remove(u);
+                    break;
+                }
+            }
+            index_local.getVideoList().removeIf(v -> v.getOwner() != null && user_id.equals(v.getOwner().getUuid()));
+            if (user_to_remove != null && interface_from_ICM != null) {
+                interface_from_ICM.refreshUserList(user_id);
+            }
+
+        }
     }
+
+    void saveNewUserLocalIndex(UserLight new_user, List<VideoLight> new_video){
+        if (new_user != null){
+            index_local.addUser(new_user);
+            if (new_video != null){
+                index_local.getVideoList().addAll(new_video);
+            }
+            getInterfaceFromICM().notifyNewUser(new_user,new_video);
+        }
+    }
+
+    void saveFullLocalIndex(List<UserLight> user_list, List<VideoLight> video_list) {
+        index_local.getVideoList().clear();
+        index_local.getUserList().clear();
+        if (user_list != null) index_local.getUserList().addAll(user_list);
+        if (video_list != null) index_local.getVideoList().addAll(video_list);
+        if (interface_from_ICM == null) return;
+        getInterfaceFromICM().refreshFullDisplay(user_list, video_list);
+    }
+
+
+    //###############################################################
+
+
+    /**
+     * get a video by id
+     *
+     * @param video_id to retrieve
+     * @return the videofull
+     */
+    public VideoFull getVideoById(UUID video_id){
+        return this.user.getUploadedVideos().getOrDefault(video_id,null);
+    }
+    public IhmMainCallsDataClientImpl getImplInterfaceForICM() {return impl_interface_for_ICM;}
+
     public CommClientCallsDataClientImpl getImplInterfaceForComm(){return impl_interface_for_comm;}
-    public InterfaceDataCallsIHMMain getInterfaceFromICM() {
-        return interface_from_ICM;
-    }
-    public InterfaceDataCallsComm getInterfaceFromComm() {
-        return interface_from_Comm;
-    }
-    public IhmShareCallsDataClientImpl getImplInterfaceForICS() {
-    return impl_interface_for_ICS;
-}
 
-	public void setImplInterfaceForICS(IhmShareCallsDataClientImpl impl_interface_for_ICS) {
-		this.impl_interface_for_ICS = impl_interface_for_ICS;
-	}
+    public InterfaceDataCallsIHMMain getInterfaceFromICM() {return interface_from_ICM;}
 
-    public void setInterfaceFromICM(InterfaceDataCallsIHMMain interface_from_ICM) {
-        this.interface_from_ICM = interface_from_ICM;
+    public InterfaceDataCallsComm getInterfaceFromComm() {return interface_from_Comm;}
+
+    public IhmShareCallsDataClientImpl getImplInterfaceForICS() {return impl_interface_for_ICS;}
+
+    public CommClientCallsDataClientImpl getImplInterfaceForCC() {return impl_interface_for_comm;}
+
+    public void setImplInterfaceForICS(IhmShareCallsDataClientImpl impl_interface_for_ics) {
+        this.impl_interface_for_ICS = impl_interface_for_ics;
     }
 
-    public void setInterfaceFromComm(InterfaceDataCallsComm interface_from_Comm) {
-        this.interface_from_Comm = interface_from_Comm;
+    public void setInterfaceFromICM(InterfaceDataCallsIHMMain interface_from_icm) {
+        this.interface_from_ICM = interface_from_icm;
+    }
+
+    public void setInterfaceFromComm(InterfaceDataCallsComm interface_from_comm) {
+        this.interface_from_Comm = interface_from_comm;
     }
 
     public UserFull getUser() {
@@ -75,39 +139,44 @@ public class DataClientCore {
         this.user = user;
     }
 
-    public Set<VideoLight> getListVideo() {
-        return list_video;
+    public Index getIndexLocal(){ return index_local;
     }
 
-    public void setListVideo(Set<VideoLight> list_video) {
-        this.list_video = list_video;
+    public List<VideoLight> getListVideo() {
+        return index_local.getVideoList();
     }
 
-    public Set<UserLight> getConnectedUser() {
-        return connected_user;
+    public void setListVideo(List<VideoLight> list_video) {
+        this.index_local.setVideoList( list_video);
     }
 
-    public void setConnectedUser(Set<UserLight> connected_user) {
-        this.connected_user = connected_user;
+    public List<UserLight> getConnectedUser() {
+        return index_local.getUserList();
+    }
+
+    public void setConnectedUser(List<UserLight> connected_user) {
+        this.index_local.setUserList(connected_user);
     }
 
     public ProfileSaver getProfileSaver() {
         return profileSaver;
     }
 
-    public void setProfileSaver(ProfileSaver profileSaver) {
-        this.profileSaver = profileSaver;
+    public void setProfileSaver(ProfileSaver profile_saver) {
+        this.profileSaver = profile_saver;
     }
 
     public ContactList getContactLists() {
         return contact_lists;
     }
 
-    public void setContactLists(ContactList contact_lists) {this.contact_lists = contact_lists;}
+    public void setContactLists(ContactList contact_lists) {
+        this.contact_lists = contact_lists;
+    }
 
     UUID getCurrentUserId() {
         if (user == null) {
-            System.err.println("getCurrentUserId : aucun utilisateur connecté");
+            logger.log(ERROR,"getCurrentUserId : aucun utilisateur connecté");
             return null;
         }
         return user.getSharedInfo().getUuid();
@@ -115,33 +184,33 @@ public class DataClientCore {
 
     void addingNewVideo(Path file, String title, String creator, Set<String> tags) {
 
-        //1. Create a VideoFull object for the video file
-		VideoFull video = createVideo(file, title, creator, tags);
-        //2. Add it to the list + save User's Profile
-		saveLocally(video);
-        //3. Send it to Comm for sharing purposes. If this fail, you'll know
-		boolean announced = announceVideo(video.getSharedInfo());
-		if (!announced) {
-			// Si problème dans l'annonce, la vidéo est conservée, pas de retour en arrière
-			System.err.println("addingNewVideo : « " + video.getSharedInfo().getTitle()
-					+ " » enregistrée en local mais pas annoncée aux autres utilisateurs. "
-					+ "Elle sera envoyée à la prochaine connexion.");
-		}
-        list_video.add(video.getSharedInfo());
-}
+        // 1. Create a VideoFull object for the video file
+        VideoFull video = createVideo(file, title, creator, tags);
+        // 2. Add it to the list + save User's Profile
+        saveLocally(video);
+        // 3. Send it to Comm for sharing purposes. If this fail, you'll know
+        boolean announced = announceVideo(video.getSharedInfo());
+        if (!announced) {
+            // Si problème dans l'annonce, la vidéo est conservée, pas de retour en arrière
+            logger.log(ERROR, "addingNewVideo : « " + video.getSharedInfo().getTitle()
+                    + " » enregistrée en local mais pas annoncée aux autres utilisateurs. "
+                    + "Elle sera envoyée à la prochaine connexion.");
+        }
+        getListVideo().add(video.getSharedInfo());
+    }
 
     VideoFull createVideo(Path file, String title, String creator, Set<String> tags) {
-		if (user == null) {
-			throw new IllegalStateException("createVideo : aucun utilisateur connecté");
-		}
-		if (file == null || !Files.isRegularFile(file)) {
-			throw new IllegalArgumentException("createVideo : fichier introuvable : " + file);
-		}
-		if (title == null || title.isBlank()) {
-			throw new IllegalArgumentException("createVideo : titre obligatoire");
-		}
+        if (user == null) {
+            throw new IllegalStateException("createVideo : aucun utilisateur connecté");
+        }
+        if (file == null || !Files.isRegularFile(file)) {
+            throw new IllegalArgumentException("createVideo : fichier introuvable : " + file);
+        }
+        if (title == null || title.isBlank()) {
+            throw new IllegalArgumentException("createVideo : titre obligatoire");
+        }
 
-		VideoFormat format = VideoFormat.checkFormatFromPath(file);
+        VideoFormat format = VideoFormat.checkFormatFromPath(file);
 
         Set<String> video_tags = new HashSet<>();
         if (tags != null) {
@@ -160,22 +229,21 @@ public class DataClientCore {
         Map<UUID, Rating> empty_ratings = new HashMap<>();
         Map<UUID, Comment> empty_comments = new HashMap<>();
 
-        VideoFull video = new VideoFull(info, file_path, format, empty_ratings, empty_comments);
-        return video;
+        return new VideoFull(info, file_path, format, empty_ratings, empty_comments);
 	}
-	
+
     boolean announceVideo(VideoLight video_info) {
-		if (interface_from_Comm == null) {
-			return false;
-		}
-		try {
-			interface_from_Comm.sendNewVideo(video_info);
-			return true;
-		} catch (RuntimeException e) {
-			System.err.println("announceVideo :" + e.getMessage());
-			return false;
-		}
-	}
+        if (interface_from_Comm == null) {
+            return false;
+        }
+        try {
+            interface_from_Comm.sendNewVideo(video_info);
+            return true;
+        } catch (RuntimeException e) {
+            logger.log(ERROR,"announceVideo :" + e.getMessage());
+            return false;
+        }
+    }
 
     void saveLocally(VideoFull video) {
         if (user != null) {
@@ -191,23 +259,31 @@ public class DataClientCore {
             }
         }
     }
-    void removeRemoteVideoFromLocalIndex(UUID video_id){
-        if (video_id != null){
-            for (VideoLight v : list_video) {
+
+    // Rename of removeSharedVideo(video_id : UUID)
+    void removeRemoteVideoFromLocalIndex(UUID video_id) {
+        if (video_id != null && getListVideo() != null) {
+            boolean removed = false;
+            for (VideoLight v : getListVideo()) {
                 if (video_id.equals(v.getVideoId())) {
-                    list_video.remove(v);
+                    getListVideo().remove(v);
+                    removed = true;
                     break;
                 }
+            }
+
+            if (removed && interface_from_ICM != null) {
+                interface_from_ICM.refreshSharedVideos(getListVideo());
             }
         }
     }
 
-
+    // Rename of addSharedVideo(video : VideoLight)
     void addRemoteVideoToLocalIndex(VideoLight video_info) {
         if (video_info != null && video_info.getVideoId() != null) {
             removeRemoteVideoFromLocalIndex(video_info.getVideoId());
 
-            list_video.add(video_info);
+            getListVideo().add(video_info);
 
             if (interface_from_ICM != null) {
                 interface_from_ICM.displayNewVideo(video_info);
@@ -216,16 +292,124 @@ public class DataClientCore {
 
     }
 
-    public UserLight getConnectedUserLight(UUID user_id) {
-        UserLight result = null;
-        for(UserLight userL : connected_user) {
-            if(userL.getUuid().equals(user_id)) {
-                result = userL;
-            }
+    private String normalizeText(String input) {
+        if (input == null) {
+            return null;
         }
-        return result;
+        String normalized = Normalizer.normalize(input, Normalizer.Form.NFD);
+        return normalized.replaceAll("\\p{M}", "").toLowerCase().trim();
     }
 
+    /**
+     * Retrieves a connected user by UUID from the local index.
+     *
+     * @param user_id The UUID of the connected user.
+     * @return The matching UserLight, or null if not found.
+     */
+    public UserLight getConnectedUserLight(UUID user_id) {
+        if (user_id == null || getConnectedUser() == null) {
+            return null;
+        }
+        for (UserLight user_light : getConnectedUser()) {
+            if (user_id.equals(user_light.getUuid())) {
+                return user_light;
+            }
+        }
+        return null;
+    }
 
+    public List<VideoLight> searchSharedVideos(String title, String creator, Set<String> tags) {
+        List<VideoLight> matching_videos = new ArrayList<>();
 
+        if (getListVideo() == null || getListVideo().isEmpty()) {
+            return matching_videos;
+        }
+
+        // Clean and normalize title filter
+        String search_title = null;
+        if (title != null && !title.isBlank()) {
+            search_title = normalizeText(title);
+        }
+
+        // Clean and normalize creator filter
+        String search_creator = null;
+        if (creator != null && !creator.isBlank()) {
+            search_creator = normalizeText(creator);
+        }
+
+        // Clean and normalize tags filter
+        Set<String> search_tags = new HashSet<>();
+        if (tags != null) {
+            for (String tag : tags) {
+                if (tag != null && !tag.isBlank()) {
+                    search_tags.add(normalizeText(tag));
+                }
+            }
+        }
+
+        // If no filter is provided, return all shared videos
+        if (search_title == null && search_creator == null && search_tags.isEmpty()) {
+            matching_videos.addAll(getListVideo());
+            return matching_videos;
+        }
+
+        // Filter videos against search criteria
+        for (VideoLight video : getListVideo()) {
+            if (video == null) {
+                continue;
+            }
+
+            // Check title filter
+            if (search_title != null) {
+                if (video.getTitle() == null) {
+                    continue;
+                }
+                String normalized_title = normalizeText(video.getTitle());
+                if (!normalized_title.contains(search_title)) {
+                    continue;
+                }
+            }
+
+            // Check creator filter
+            if (search_creator != null) {
+                if (video.getCreator() == null) {
+                    continue;
+                }
+                String normalized_creator = normalizeText(video.getCreator());
+                if (!normalized_creator.contains(search_creator)) {
+                    continue;
+                }
+            }
+
+            // Check tags filter: matches if video contains at least one searched tag
+            if (!search_tags.isEmpty()) {
+                if (video.getTags() == null || video.getTags().isEmpty()) {
+                    continue;
+                }
+
+                boolean has_matching_tag = false;
+                for (String video_tag : video.getTags()) {
+                    if (video_tag != null) {
+                        String normalized_video_tag = normalizeText(video_tag);
+                        if (search_tags.contains(normalized_video_tag)) {
+                            has_matching_tag = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!has_matching_tag) {
+                    continue;
+                }
+            }
+
+            matching_videos.add(video);
+        }
+
+        return matching_videos;
+    }
+
+    public static System.Logger getLogger() {
+        return logger;
+    }
 }
