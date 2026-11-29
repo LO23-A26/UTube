@@ -13,6 +13,10 @@ public class AddRatingMessage implements ClientMessage{
 
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.addRating(rating);
+        try {
+            controller.interfaceCommDataClient.addRating(rating);
+        } catch (RuntimeException ex) {
+            controller.clientConnectionsManager.sendToClient(rating.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
+        }
     }
 }
