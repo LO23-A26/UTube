@@ -30,8 +30,8 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
 
 
     @Override
-    public UserLight getUser(){
-        return data_client_core.getUser().getSharedInfo();
+    public UserFull getUser(){
+        return data_client_core.getUser();
     }
 
     /**
@@ -224,10 +224,12 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * Requests the profile of a remote user.
      *
      * @param owner_profile     The profile of the remote user.
+     * @param requester_profile The profile of the user making the request.
      */
     @Override
-    public void requestRemoteProfile(UserLight owner_profile) {
-        data_client_core.getInterfaceFromComm().requestFetchRemoteProfile(owner_profile);
+    public void requestRemoteProfile(UserLight owner_profile, UserLight requester_profile) {
+        // TODO: call InterfaceDataCallsComm.requestFetchRemoteProfile once added by Comm
+        DataClientCore.getLogger().log(System.Logger.Level.INFO, "requestRemoteProfile: Comm interface not ready yet");
     }
 
     /**
