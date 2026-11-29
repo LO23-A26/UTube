@@ -22,8 +22,12 @@
 
     <VBox spacing="20" style="-fx-padding: 28px 40px;">
 
-        <!-- Title -->
-        <Label text="Mon profil" styleClass="page-title"/>
+        <!-- Title and profile export -->
+        <HBox alignment="CENTER_LEFT">
+            <Label text="Mon profil" styleClass="page-title"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button text="Exporter le profil" onAction="#exportProfile"/>
+        </HBox>
 
         <HBox styleClass="card,large" spacing="28" style="-fx-padding: 36px;">
 
