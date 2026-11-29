@@ -30,8 +30,8 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
 
 
     @Override
-    public UserLight getUser(){
-        return data_client_core.getUser().getSharedInfo();
+    public UserFull getUser(){
+        return data_client_core.getUser();
     }
 
     /**
@@ -93,23 +93,36 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public boolean requestConnection(String pseudo, String password, String ip_address, int port) {
-        if (data_client_core.getProfileSaver().restoreProfile() == null || data_client_core.getProfileSaver().restoreProfile().isEmpty()){
+        Set<UserFull> profiles;
+        try {
+            profiles = data_client_core.getProfileSaver().restoreProfile();
+        } catch (RuntimeException ex) {
+            throw new AuthentificationFailed("requestConnection - Error while restoring profiles.");
+        }
+        if (profiles == null || profiles.isEmpty()) {
             throw new AuthentificationFailed("requestConnection - Error while restoring profiles.");
         }
         boolean found = false;
-        List <VideoLight> video_list = null;
-        for (UserFull u : data_client_core.getProfileSaver().restoreProfile()) {
+        List<VideoLight> video_list = null;
+        for (UserFull u : profiles) {
             if (u.getPassword().equals(password) && u.getSharedInfo().getPseudo().equals(pseudo)) {
                 found = true;
+                video_list = new ArrayList<>();
+                if (u.getSharedVideos() != null) {
+                    video_list.addAll(u.getSharedVideos());
+                }
                 data_client_core.setUser(u);
-                video_list = new ArrayList<>(u.getSharedVideos());
+                data_client_core.getListVideo().addAll(video_list);
             }
         }
         if (found) {
-            data_client_core.getInterfaceFromComm().sendProfileInfo(ip_address, port, video_list, pseudo);
+            try {
+                data_client_core.getInterfaceFromComm().sendProfileInfo(ip_address, port, video_list, pseudo);
+            } catch (RuntimeException ex) {
+                throw new AuthentificationFailed(ex.getMessage());
+            }
             return true;
-        }
-        else {
+        } else {
             throw new AuthentificationFailed("requestConnection - Information don't match.");
         }
     }
@@ -211,10 +224,12 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * Requests the profile of a remote user.
      *
      * @param owner_profile     The profile of the remote user.
+     * @param requester_profile The profile of the user making the request.
      */
     @Override
-    public void requestRemoteProfile(UserLight owner_profile) {
-        data_client_core.getInterfaceFromComm().requestFetchRemoteProfile(owner_profile);
+    public void requestRemoteProfile(UserLight owner_profile, UserLight requester_profile) {
+        // TODO: call InterfaceDataCallsComm.requestFetchRemoteProfile once added by Comm
+        DataClientCore.getLogger().log(System.Logger.Level.INFO, "requestRemoteProfile: Comm interface not ready yet");
     }
 
     /**

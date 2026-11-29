@@ -83,6 +83,9 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
     @Override
     public void addVideo(Path file, String title, String creator, Set<String> tags) {
         data_client_core.addingNewVideo(file, title, creator, tags);
+        if (data_client_core.getInterfaceFromICM() != null) {
+            data_client_core.getInterfaceFromICM().refreshSharedVideos(data_client_core.getListVideo());
+        }
     }
 
     /**

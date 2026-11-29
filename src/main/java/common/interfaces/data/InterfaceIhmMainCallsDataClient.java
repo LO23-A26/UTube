@@ -12,7 +12,7 @@ import java.util.Set;
  */
 public interface InterfaceIhmMainCallsDataClient {
 
-    public UserLight getUser();
+    public UserFull getUser();
 
     /**
      * Exports profile data to a specified path.
@@ -129,8 +129,9 @@ public interface InterfaceIhmMainCallsDataClient {
      * Requests the profile of a remote user.
      *
      * @param owner_profile The profile of the remote user.
+     * @param requester_profile The profile of the user making the request.
      */
-    public void requestRemoteProfile(UserLight owner_profile);
+    public void requestRemoteProfile(UserLight owner_profile, UserLight requester_profile);
 
     /**
      * Searches for shared videos based on specific criteria.

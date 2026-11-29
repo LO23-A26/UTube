@@ -10,8 +10,8 @@ import java.io.ObjectOutputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.HashSet;
 import java.util.List;
-import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -34,8 +34,33 @@ import static java.lang.System.Logger.Level.INFO;
  */
 public class ProfileSaver {
 
-    static final String user_dir = System.getProperty("user.home") + "\\AppData\\Local\\Utube";
-    static final String profile_dir = user_dir + "\\profile";
+    static final String user_dir = getAppDataDirectory().toString();
+    static final String profile_dir = Path.of(user_dir, "profile").toString();
+
+    /**
+     * Find the folder where the app stores its data, depending on the operating system:
+     * Windows: %USERPROFILE%\AppData\Local\Utube
+     * macOS:   ~/Library/Application Support/Utube
+     * Linux:   $XDG_DATA_HOME/Utube, or ~/.local/share/Utube if XDG_DATA_HOME is not set
+     * @return path of the app data directory
+     */
+    static Path getAppDataDirectory() {
+        String home = System.getProperty("user.home");
+        String os = System.getProperty("os.name", "").toLowerCase();
+
+        if (os.contains("win")) {
+            return Path.of(home, "AppData", "Local", "Utube");
+        }
+        if (os.contains("mac")) {
+            return Path.of(home, "Library", "Application Support", "Utube");
+        }
+        // Linux and other Unix-like systems follow the XDG Base Directory specification
+        String xdg_data_home = System.getenv("XDG_DATA_HOME");
+        if (xdg_data_home != null && !xdg_data_home.isBlank()) {
+            return Path.of(xdg_data_home, "Utube");
+        }
+        return Path.of(home, ".local", "share", "Utube");
+    }
 
     /**
      * Convert a zip file that contains a profile into a usable UserFull
@@ -44,12 +69,12 @@ public class ProfileSaver {
      * @return the user retrieved
      */
     public UserFull importProfile(String source_path) {
-        String user_profile_directory = profile_dir + "\\";
+        createDirectory(profile_dir);
         UserFull user;
         ZipFile zip_file;
         try {
             // unzip the file
-            unzip(source_path,user_profile_directory);
+            unzip(source_path, profile_dir);
 
             // get the name of the folder unzipped
             zip_file = new ZipFile(source_path);
@@ -60,7 +85,7 @@ public class ProfileSaver {
             zip_file.close();
 
             // restore the user
-            user = restoreUniqueProfile(user_profile_directory + zip_folders.getFirst());
+            user = restoreUniqueProfile(Path.of(profile_dir, zip_folders.getFirst()).toString());
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
@@ -100,8 +125,8 @@ public class ProfileSaver {
         // save the profile before export it
         saveProfile(user);
 
-        String user_profile_directory = profile_dir + "\\" + user.getSharedInfo().getUuid();
-        String zip_file = destination_path + "\\exported_profile_" + user.getSharedInfo().getUuid() + ".zip";
+        String user_profile_directory = Path.of(profile_dir, user.getSharedInfo().getUuid().toString()).toString();
+        String zip_file = Path.of(destination_path, "exported_profile_" + user.getSharedInfo().getUuid() + ".zip").toString();
 
         try {
             zipFolder(user_profile_directory, zip_file);
@@ -174,8 +199,8 @@ public class ProfileSaver {
     public boolean createDirectory(String directory_path){
         // Defining the directory of the app
         File directory = new File(directory_path);
-        // Attempt to create the directory
-        return directory.mkdir();
+        // Attempt to create the directory and its parents
+        return directory.mkdirs();
     }
 
     /**
@@ -201,7 +226,7 @@ public class ProfileSaver {
         }
 
         // Creating the user profile directory if not exists
-        String user_profile_directory = profile_dir + "\\" + user.getSharedInfo().getUuid();
+        String user_profile_directory = Path.of(profile_dir, user.getSharedInfo().getUuid().toString()).toString();
         if (createDirectory(user_profile_directory)) {
             DataClientCore.getLogger().log(INFO,"Profile directory created successfully at: " + user_profile_directory);
         } else {
@@ -209,21 +234,24 @@ public class ProfileSaver {
         }
 
         // Copy the avatar to the directory
-        File avatar_file = new File(user.getSharedInfo().getAvatarPath());
-        String new_avatar_path = user_profile_directory + "\\" + avatar_file.getName();
-        try {
-            Files.copy(Path.of(user.getSharedInfo().getAvatarPath()),
-                    Path.of(new_avatar_path),
-                    StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        String avatar_path = user.getSharedInfo().getAvatarPath();
+        if (avatar_path != null) {
+            File avatar_file = new File(avatar_path);
+            String new_avatar_path = Path.of(user_profile_directory, avatar_file.getName()).toString();
+            try {
+                Files.copy(Path.of(avatar_path),
+                        Path.of(new_avatar_path),
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+            user.getSharedInfo().setAvatarPath(new_avatar_path);
         }
-        user.getSharedInfo().setAvatarPath(new_avatar_path);
 
         // Saving the user into a file
         FileOutputStream fos;
         try {
-            fos = new FileOutputStream(user_profile_directory + "\\user.ser");
+            fos = new FileOutputStream(Path.of(user_profile_directory, "user.ser").toFile());
         } catch (FileNotFoundException e) {
             throw new RuntimeException(e);
         }
@@ -282,7 +310,7 @@ public class ProfileSaver {
      */
     public void deleteProfile(UserLight user) {
         // Delete the user's directory
-        deleteDirectory(new File(profile_dir + "\\" + user.getUuid()));
+        deleteDirectory(Path.of(profile_dir, user.getUuid().toString()).toFile());
     }
 
     /**
@@ -291,7 +319,11 @@ public class ProfileSaver {
      * @return set of the name of the files
      */
     public Set<String> listDirectory(String dir) {
-        return Stream.of(Objects.requireNonNull(new File(dir).listFiles()))
+        File[] files = new File(dir).listFiles();
+        if (files == null) {
+            return new HashSet<>();
+        }
+        return Stream.of(files)
                 .filter(File::isDirectory)
                 .map(File::getAbsolutePath)
                 .collect(Collectors.toSet());
@@ -301,7 +333,7 @@ public class ProfileSaver {
         // Open the file
         FileInputStream fis;
         try {
-            fis = new FileInputStream(dir_name + "\\user.ser");
+            fis = new FileInputStream(Path.of(dir_name, "user.ser").toFile());
         } catch (FileNotFoundException e) {
             throw new RuntimeException(e);
         }
@@ -321,7 +353,10 @@ public class ProfileSaver {
         }
 
         // set manually the avatar image
-        user_parsed.getSharedInfo().setAvatar(user_parsed.getSharedInfo().getAvatarPath());
+        String avatar_path = user_parsed.getSharedInfo().getAvatarPath();
+        if (avatar_path != null) {
+            user_parsed.getSharedInfo().setAvatar(avatar_path);
+        }
 
         // Closing stream
         try {
