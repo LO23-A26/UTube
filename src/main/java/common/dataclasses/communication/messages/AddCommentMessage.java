@@ -13,6 +13,10 @@ public class AddCommentMessage implements ClientMessage{
 
     @Override 
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.addComment(commentaire);
+        try {
+            controller.interfaceCommDataClient.addComment(commentaire);
+        } catch (RuntimeException ex) {
+            controller.clientConnectionsManager.sendToClient(commentaire.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
+        }
     }
 }

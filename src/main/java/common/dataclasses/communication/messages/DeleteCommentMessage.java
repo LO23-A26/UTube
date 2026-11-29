@@ -13,6 +13,11 @@ public class DeleteCommentMessage implements ClientMessage {
 
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.deleteComment(comment.getVideoId(), comment.getAuthor().getUuid());
+        try {
+            controller.interfaceCommDataClient.deleteComment(comment.getVideoId(), comment.getAuthor().getUuid());
+        } catch (RuntimeException ex) {
+            // nothing is sent back to the author for a deletion
+            System.getLogger(DeleteCommentMessage.class.getName()).log(System.Logger.Level.ERROR, "Could not delete the comment", ex);
+        }
     }
 }
