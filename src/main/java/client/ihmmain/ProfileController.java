@@ -3,7 +3,9 @@ package client.ihmmain;
 import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
 import common.interfaces.data.InterfaceIhmMainCallsDataClient;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -43,6 +45,9 @@ public class ProfileController extends Controller {
 
     @FXML
     private Label error_label;
+
+    @FXML
+    private Button export_profile_button;
 
     /** Local profile given by Data, edited then sent back to Data. Null if Data does not provide it. */
     private UserFull profile;
@@ -176,14 +181,27 @@ public class ProfileController extends Controller {
         File destination = directory_chooser.showDialog(pseudo_field.getScene().getWindow());
         if (destination == null) return; // cancelled by the user
 
-        try {
-            data.exportProfileData(destination.getAbsolutePath());
-        } catch (RuntimeException e) {
+        // Data saves then zips the profile: run it off the JavaFX thread so the window does not freeze
+        Task<Void> request = new Task<>() {
+            @Override protected Void call() {
+                data.exportProfileData(destination.getAbsolutePath());
+                return null;
+            }
+        };
+        request.setOnSucceeded(event -> {
+            export_profile_button.setDisable(false);
+            error_label.setText("Profil exporté.");
+            error_label.setVisible(true);
+        });
+        request.setOnFailed(event -> {
+            export_profile_button.setDisable(false);
             displayError("Impossible d'exporter le profil.");
-            return;
-        }
-        error_label.setText("Profil exporté.");
-        error_label.setVisible(true);
+        });
+        export_profile_button.setDisable(true);
+        error_label.setVisible(false);
+        Thread worker = new Thread(request, "ihm-main-profile-export");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     /**

@@ -53,7 +53,7 @@
         <HBox>
             <Hyperlink text="Créer un profil" onAction="#createProfile"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Hyperlink text="Importer un profil" onAction="#importProfile"/>
+            <Hyperlink fx:id="import_profile_link" text="Importer un profil" onAction="#importProfile"/>
         </HBox>
     </VBox>
 </StackPane>

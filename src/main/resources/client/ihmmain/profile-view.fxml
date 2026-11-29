@@ -26,7 +26,7 @@
         <HBox alignment="CENTER_LEFT">
             <Label text="Mon profil" styleClass="page-title"/>
             <Region HBox.hgrow="ALWAYS"/>
-            <Button text="Exporter le profil" onAction="#exportProfile"/>
+            <Button fx:id="export_profile_button" text="Exporter le profil" onAction="#exportProfile"/>
         </HBox>
 
         <HBox styleClass="card,large" spacing="28" style="-fx-padding: 36px;">
