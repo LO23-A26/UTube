@@ -1,11 +1,15 @@
 package client.communication;
 
+import static java.lang.System.Logger.Level.ERROR;
+import static java.lang.System.Logger.Level.INFO;
+
 import java.util.UUID;
 import java.io.IOException;
 
 import common.dataclasses.UserLight;
 import common.dataclasses.communication.messages.VideoDetailsRequestMessage;
 import common.dataclasses.communication.messages.DownloadVideoRequestMessage;
+import common.dataclasses.communication.messages.FetchRemoteProfileMessage;
 import common.interfaces.IHMMain.InterfaceCommCallsIHMMain;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import common.interfaces.comm.*;
@@ -21,6 +25,8 @@ import client.communication.implementations.*;
  * </ol>
  */
 public class CommClientController {
+    private static final System.Logger logger = System.getLogger(CommClientController.class.getName());
+
     public final ClientConnectionsManager clientConnectionsManager; // the other clients, available for a direct connection
     private ClientListeningService clientListeningService;
     public ServerConnection serverConnection;
@@ -164,6 +170,25 @@ public class CommClientController {
         UUID ownerId = owner.getUuid();
         clientConnectionsManager.openConnectionToClient(ownerId);
         clientConnectionsManager.sendToClient(ownerId, new VideoDetailsRequestMessage(videoId, requester));
+    }
+
+    /**
+     * Requests the complete profile of a user from the client of that user.
+     *  The answer is given to IHM Main.
+     * @param owner the user whose profile is requested
+     */
+    public void requestRemoteProfileFromClient(UserLight owner) {
+        try {
+            UUID owner_id = owner.getUuid();
+            UUID requester_id = interfaceCommDataClient.askRequesterId();
+            clientConnectionsManager.openConnectionToClient(owner_id);
+            clientConnectionsManager.sendToClient(owner_id, new FetchRemoteProfileMessage(requester_id));
+            logger.log(INFO, "Requested the profile of the user {0}", owner_id);
+        } catch (RuntimeException ex) {
+            // for example the owner is not known (he just left): IHM Main must not wait for an answer
+            logger.log(ERROR, "Could not request the remote profile", ex);
+            interfaceCommIHMMain.displayRemoteProfile(null);
+        }
     }
 
     /**
