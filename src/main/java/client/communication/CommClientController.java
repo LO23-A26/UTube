@@ -6,6 +6,7 @@ import java.io.IOException;
 import common.dataclasses.UserLight;
 import common.dataclasses.communication.messages.VideoDetailsRequestMessage;
 import common.dataclasses.communication.messages.DownloadVideoRequestMessage;
+import common.interfaces.IHMMain.InterfaceCommCallsIHMMain;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import common.interfaces.comm.*;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
@@ -29,6 +30,10 @@ public class CommClientController {
      */
     public InterfaceCommunicationCallsIHMShare interfaceCommIHMShare;
     /**
+     * External interface for IHM main calls, used to give it what the other clients answer (a remote profile).
+     */
+    public InterfaceCommCallsIHMMain interfaceCommIHMMain;
+    /**
      * External interface for data client calls. Kept public for now until the access level is clarified.
      */
     public InterfaceCommClientCallsDataClient interfaceCommDataClient;
@@ -48,6 +53,16 @@ public class CommClientController {
      */
     public void setInterfaceCommIHMShare(InterfaceCommunicationCallsIHMShare interfaceCommIHMShare) {
         this.interfaceCommIHMShare = interfaceCommIHMShare;
+    }
+
+    /**
+     * Sets the external interface used for communication with the IHM main module.
+     * It must be set before a remote profile is requested, otherwise the answer cannot be displayed.
+     *
+     * @param interfaceCommIHMMain the interface implementation to use
+     */
+    public void setInterfaceCommIHMMain(InterfaceCommCallsIHMMain interfaceCommIHMMain) {
+        this.interfaceCommIHMMain = interfaceCommIHMMain;
     }
 
     /**
@@ -160,6 +175,7 @@ public class CommClientController {
          * Sets external interfaces to {@code null}; they must be set later.
          */
         this.interfaceCommIHMShare = null;
+        this.interfaceCommIHMMain = null;
         this.interfaceCommDataClient = null;
 
         /**
