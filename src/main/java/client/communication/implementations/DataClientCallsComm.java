@@ -78,5 +78,14 @@ public class DataClientCallsComm implements InterfaceDataCallsComm {
     public void giveDetailsRequest(UserLight requester_profile, UserLight owner_profile, UUID video) {
         commClientController.requestVideoDetailsFromClient(requester_profile, owner_profile, video);
     }
-    
+
+    /**
+     * Asks the client of another user for the profile of that user.
+     * @see common.interfaces.comm.InterfaceDataCallsComm#requestFetchRemoteProfile(common.dataclasses.UserLight)
+     */
+    @Override
+    public void requestFetchRemoteProfile(UserLight owner_profile) {
+        commClientController.requestRemoteProfileFromClient(owner_profile);
+    }
+
 }
