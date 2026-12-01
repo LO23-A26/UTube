@@ -58,14 +58,6 @@ public class DownloadVideoResponseMessage implements ClientMessage {
             logger.log(ERROR, "Could not find the downloaded video in the local profile");
             return;
         }
-
-
         controller.interfaceCommIHMShare.downloadDone(saved_video_full.getFilePath());
     }
 }
-
-
-
-
-
-
