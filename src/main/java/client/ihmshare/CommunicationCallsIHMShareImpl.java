@@ -15,7 +15,7 @@ import javafx.scene.control.Alert;
  */
 public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCallsIHMShare {
 
-    private IHMShareCore core;
+    private final IHMShareCore core;
 
     /**
      * Class constructor. Keep a pointer to IHMShareCore object
@@ -52,20 +52,16 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     }
 
     /**
-     * Display an error sent back by the owner of a video, when adding or editing
-     * a comment or a rating failed. The user is warned even if the video detail is closed
+     * Information that the owner refused the download (access denied, error 403)
      *
-     * @param error (String) message to display to the user
+     * @param error (Exception) error sent back by the owner
      */
     @Override
-    public void printError(String error) {
-        String message = (error == null || error.isBlank())
-                ? "Votre commentaire ou votre note n'a pas pu être enregistré."
-                : error;
+    public void errorAccess(Exception error) {
         Platform.runLater(() -> {
-            Alert alert = new Alert(Alert.AlertType.ERROR, message);
-            alert.setHeaderText(null);
-            alert.showAndWait();
+            if (core.getDownloadVideo() != null) {
+                core.getDownloadVideo().accessDenied(error);
+            }
         });
     }
 }

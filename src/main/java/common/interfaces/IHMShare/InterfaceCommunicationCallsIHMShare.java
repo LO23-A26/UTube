@@ -24,10 +24,10 @@ public interface InterfaceCommunicationCallsIHMShare {
    public void downloadDone(String videoPath);
 
     /**
-     * Display an error sent back by the owner of a video, when adding or editing
-     * a comment or a rating failed (sequences 5.2.6.1, 5.2.6.2, 5.2.6.4 and 5.2.6.5)
+     * Information that the owner refused the download (access denied, error 403):
+     * answer of the oldest download asked with askVideo that has not been answered yet
      *
-     * @param error (String) message to display to the user
+     * @param error (Exception) error sent back by the owner
      */
-    public void printError(String error);
+    public void errorAccess(Exception error);
 }

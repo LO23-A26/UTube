@@ -52,10 +52,12 @@ public class ManageVideosController extends ShareController {
     private void displayVideos() {
         videos_box.getChildren().clear();
         for (VideoLight video : videos) {
+            Button access_button = new Button("Gérer les accès");
+            access_button.setOnAction(event -> manageAccess(video));
             Button delete_button = new Button("Supprimer");
             delete_button.setOnAction(event -> deleteVideo(video));
             videos_box.getChildren().add(videoRow(video.getTitle(), subtitle(video),
-                    () -> core.openVideo(video), delete_button));
+                    () -> core.openVideo(video), access_button, delete_button));
         }
         empty_label.setVisible(videos.isEmpty());
         empty_label.setManaged(videos.isEmpty());
@@ -85,11 +87,14 @@ public class ManageVideosController extends ShareController {
         core.setControllerAddVideo(add_video);
     }
 
-    /**
-     * "Supprimer": the video is no longer available for the other users.
-     * 
-     * @param video (VideoLight) the video to delete
-     */
+    /** "Gérer les accès": window 08a, provided by IHM-Main. */
+    @SuppressWarnings("unused") // the video will be given to the window 08a
+    private void manageAccess(VideoLight video) {
+        // TODO: open the window 08a through the interface of IHM-Main (not available yet)
+        showError("La gestion des accès est fournie par IHM-Main, qui n'est pas encore branché.");
+    }
+
+    /** "Supprimer": the video is no longer available for the other users. */
     private void deleteVideo(VideoLight video) {
         if (!confirm("Supprimer ce partage ?", "La vidéo ne sera plus disponible pour les autres utilisateur·rice·s.", "Supprimer")) {
             return;
