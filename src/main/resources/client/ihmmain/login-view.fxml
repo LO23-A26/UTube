@@ -51,7 +51,7 @@
                 maxWidth="Infinity" onAction="#connect"/>
 
         <HBox>
-            <Hyperlink text="Créer un profil" onAction="#createProfile"/>
+            <Hyperlink fx:id="create_profile_link" text="Créer un profil" onAction="#createProfile"/>
             <Region HBox.hgrow="ALWAYS"/>
             <Hyperlink fx:id="import_profile_link" text="Importer un profil" onAction="#importProfile"/>
         </HBox>

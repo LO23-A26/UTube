@@ -64,6 +64,8 @@ public class IHMMainManager {
     private final Map<UUID, VideoLight> displayed_videos = new LinkedHashMap<>();
     private Alert remote_profile_dialog;
     private SearchQuery current_search;
+    /** Last screen loaded by showContent(); IHM-Share may have replaced it in the content area since. */
+    private LoadedView content_view;
 
     public InterfaceDataCallsIHMMain getInterfaceForData() { return data_notifications; }
     public InterfaceCommCallsIHMMain getInterfaceForComm() { return comm_notifications; }
@@ -127,7 +129,8 @@ public class IHMMainManager {
 
     private void refreshVideos() {
         HomeController home = getController(HomeController.class);
-        if (main_controller != null && home != null) {
+        // A hidden home screen is reloaded with the right content when it is displayed again
+        if (home != null && isDisplayedContent(home)) {
             if (current_search == null) home.displayVideos(getDisplayedVideos());
             else home.displayResults(runSearch(current_search),current_search);
         }
@@ -143,7 +146,7 @@ public class IHMMainManager {
     void displayRemoteProfile(UserFull profile) {
         // The user detail view waiting for this profile shows it instead of the dialog
         UserDetailController user_detail = getController(UserDetailController.class);
-        if (user_detail != null && user_detail.isWaitingForProfile(profile)) {
+        if (user_detail != null && isDisplayedContent(user_detail) && user_detail.isWaitingForProfile(profile)) {
             user_detail.displayProfile(profile);
             return;
         }
@@ -228,6 +231,19 @@ public class IHMMainManager {
         }
         LoadedView view = loadView(fxml_path);
         main_controller.setContent(view.root());
+        content_view = view;
+    }
+
+    /**
+     * Checks whether a controller's screen is the one shown in the content area: the controllers map
+     * keeps the last loaded controller of each type even after its screen was replaced.
+     *
+     * @param controller the controller of a content screen
+     * @return true if its screen is displayed
+     */
+    private boolean isDisplayedContent(Controller controller) {
+        return main_controller != null && content_view != null && content_view.controller() == controller
+                && main_controller.isContent(content_view.root());
     }
 
     /**

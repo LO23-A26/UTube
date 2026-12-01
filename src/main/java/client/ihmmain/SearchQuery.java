@@ -46,10 +46,6 @@ record SearchQuery(String text, Set<String> tags, String author) {
                 && token.regionMatches(true, 0, AUTHOR_PREFIX, 0, AUTHOR_PREFIX.length());
     }
 
-    boolean hasAuthor() {
-        return !author.isEmpty();
-    }
-
     boolean isEmpty() {
         return text.isEmpty() && tags.isEmpty() && author.isEmpty();
     }

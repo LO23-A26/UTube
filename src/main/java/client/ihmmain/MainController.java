@@ -3,9 +3,14 @@ package client.ihmmain;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.System.Logger.Level.ERROR;
+
+import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
 import common.dataclasses.VideoLight;
 import common.interfaces.IHMShare.InterfaceIHMMainCallsIHMShare;
+import common.interfaces.data.InterfaceIhmMainCallsDataClient;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
 import javafx.scene.Cursor;
 import javafx.scene.Parent;
@@ -22,6 +27,8 @@ import javafx.scene.layout.VBox;
  * displays the current screen (Home, Profile, IHM-Share screens...).
  */
 public class MainController extends Controller {
+
+    private static final System.Logger logger = System.getLogger(MainController.class.getName());
 
     @FXML
     private ToggleButton home_tab;
@@ -47,6 +54,17 @@ public class MainController extends Controller {
     void setContent(Parent content) {
         content_pane.getChildren().setAll(content);
     }
+
+    /**
+     * Checks whether the given screen is the one shown in the content area.
+     *
+     * @param content root of a screen
+     * @return true if it is displayed in the content area
+     */
+    boolean isContent(Parent content) {
+        return content_pane.getChildren().contains(content);
+    }
+
     /** Called by the FXMLLoader once the view is loaded (the manager is already set by the controller factory). */
     @FXML
     private void initialize() {
@@ -163,6 +181,25 @@ public class MainController extends Controller {
         viewManager.showUserDetail(user);
         // No tab of the header matches the user detail screen
         home_tab.setSelected(false);
-        viewManager.getIData().requestRemoteProfile(user, viewManager.getIData().getUser().getSharedInfo());
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        UserFull local_user = data == null ? null : data.getUser();
+        if (local_user == null || local_user.getSharedInfo() == null) {
+            // Nobody can request the profile: show it as unavailable instead of waiting for the timeout
+            viewManager.getController(UserDetailController.class).displayProfile(null);
+            return;
+        }
+        UserLight requester = local_user.getSharedInfo();
+        // The request goes through the network: run it off the JavaFX thread so the window does not freeze
+        Task<Void> request = new Task<>() {
+            @Override protected Void call() {
+                data.requestRemoteProfile(user, requester);
+                return null;
+            }
+        };
+        // On failure the user detail view shows "Profil indisponible" when its timeout ends
+        request.setOnFailed(event -> logger.log(ERROR, "Remote profile request failed", request.getException()));
+        Thread worker = new Thread(request, "ihm-main-remote-profile");
+        worker.setDaemon(true);
+        worker.start();
     }
 }

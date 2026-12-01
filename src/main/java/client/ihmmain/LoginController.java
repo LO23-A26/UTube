@@ -32,6 +32,8 @@ public class LoginController extends Controller {
     private Button connectButton;
     @FXML
     private Hyperlink import_profile_link;
+    @FXML
+    private Hyperlink create_profile_link;
     private boolean connecting;
 
     @FXML
@@ -86,6 +88,7 @@ public class LoginController extends Controller {
         ipField.setDisable(value);
         portField.setDisable(value);
         import_profile_link.setDisable(value);
+        create_profile_link.setDisable(value);
     }
 
     private void showMessage(String message) {
