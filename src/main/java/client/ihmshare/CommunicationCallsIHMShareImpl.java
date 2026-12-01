@@ -3,13 +3,15 @@ package client.ihmshare;
 import common.dataclasses.VideoFull;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
 
 /**
  * Implementation of the Communication calls IHM Share Interface.
  * The calls come from the network threads, so the display is done on the JavaFX thread.
  *
  * @author IHM-Share
- * @version 1.1
+ * @author Romain Tesseyre
+ * @version 1.2
  */
 public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCallsIHMShare {
 
@@ -47,5 +49,23 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     @Override
     public void downloadDone(String video_path) {
         Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path));
+    }
+
+    /**
+     * Display an error sent back by the owner of a video, when adding or editing
+     * a comment or a rating failed. The user is warned even if the video detail is closed
+     *
+     * @param error (String) message to display to the user
+     */
+    @Override
+    public void printError(String error) {
+        String message = (error == null || error.isBlank())
+                ? "Votre commentaire ou votre note n'a pas pu être enregistré."
+                : error;
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR, message);
+            alert.setHeaderText(null);
+            alert.showAndWait();
+        });
     }
 }
