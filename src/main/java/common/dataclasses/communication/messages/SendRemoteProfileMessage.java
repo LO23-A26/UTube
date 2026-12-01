@@ -9,16 +9,16 @@ import common.dataclasses.communication.ClientMessage;
 /**
  * Message sent by the client of the owner of a profile to the client of the user who asked for it
  * */
-public class NotifyRemoteProfileMessage implements ClientMessage {
+public class SendRemoteProfileMessage implements ClientMessage {
 
-    private static final System.Logger logger = System.getLogger(NotifyRemoteProfileMessage.class.getName());
+    private static final System.Logger logger = System.getLogger(SendRemoteProfileMessage.class.getName());
 
     private final UserFull profile;
 
     /**
      * @param profile the profile of the owner, or null if the owner could not give it
      */
-    public NotifyRemoteProfileMessage(UserFull profile) {
+    public SendRemoteProfileMessage(UserFull profile) {
         this.profile = profile;
     }
 
