@@ -14,6 +14,8 @@ import javafx.util.Duration;
 import java.time.LocalDate;
 import java.time.Period;
 import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 /**
  * Displays the selected user's profile in the content area of the main view.
@@ -28,6 +30,7 @@ public class UserDetailController extends Controller {
     private static final int PROFILE_TIMEOUT_SECONDS = 10;
     private static final String LOADING_TEXT = "Chargement du profil…";
     private static final String UNAVAILABLE_TEXT = "Profil indisponible";
+    private static final String UNKNOWN_NAME_TEXT = "Nom non renseigné";
 
     @FXML
     private Label avatar_label;
@@ -108,7 +111,7 @@ public class UserDetailController extends Controller {
         stopProfileTimeout();
         this.profile = profile;
         awaited_user = null;
-        refreshView();
+        showProfile();
     }
 
     /**
@@ -131,8 +134,7 @@ public class UserDetailController extends Controller {
     }
 
     /** Updates the profile header once a profile has been provided. */
-    @Override
-    public void refreshView() {
+    private void showProfile() {
         if (profile == null) {
             return;
         }
@@ -208,10 +210,16 @@ public class UserDetailController extends Controller {
      * @param last_name the user's last name
      * @param birth_date the user's birth date, or null if unknown
      * @param today the date used to calculate the age
-     * @return the last name followed by the first name and the age if known
+     * @return the last name followed by the first name (missing parts left out) and the age if known
      */
     static String formatIdentity(String first_name, String last_name, LocalDate birth_date, LocalDate today) {
-        String full_name = last_name + " " + first_name;
+        String full_name = Stream.of(last_name, first_name)
+                .filter(name -> name != null && !name.isBlank())
+                .map(String::strip)
+                .collect(Collectors.joining(" "));
+        if (full_name.isEmpty()) {
+            full_name = UNKNOWN_NAME_TEXT;
+        }
         if (birth_date == null) {
             return full_name;
         }

@@ -43,6 +43,15 @@ class UserDetailControllerTest {
                 "Alice", "Dupont", null, TODAY));
     }
 
+    /** Checks that a missing first or last name is left out instead of displaying "null". */
+    @Test
+    void formatIdentityWithMissingNames() {
+        assertEquals("Dupont", UserDetailController.formatIdentity(null, "Dupont", null, TODAY));
+        assertEquals("Alice · 21 ans", UserDetailController.formatIdentity(
+                "Alice", " ", LocalDate.of(2005, 3, 15), TODAY));
+        assertEquals("Nom non renseigné", UserDetailController.formatIdentity(null, null, null, TODAY));
+    }
+
     /** Checks that the user detail view is available on the classpath. */
     @Test
     void userDetailViewIsOnClasspath() {
