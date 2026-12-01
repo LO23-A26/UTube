@@ -1,21 +1,22 @@
 package client.communication;
 
+import java.io.IOException;
 import static java.lang.System.Logger.Level.ERROR;
 import static java.lang.System.Logger.Level.INFO;
-
 import java.util.UUID;
-import java.io.IOException;
 
+import client.communication.implementations.DataClientCallsComm;
+import client.communication.implementations.IHMMainCallsComm;
+import client.communication.implementations.IHMShareCallsComm;
 import common.dataclasses.UserLight;
-import common.dataclasses.communication.messages.VideoDetailsRequestMessage;
 import common.dataclasses.communication.messages.DownloadVideoRequestMessage;
-import common.dataclasses.communication.messages.FetchRemoteProfileMessage;
+import common.dataclasses.communication.messages.RequestRemoteProfileMessage;
+import common.dataclasses.communication.messages.VideoDetailsRequestMessage;
 import common.interfaces.IHMMain.InterfaceCommCallsIHMMain;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
-import common.interfaces.comm.*;
+import common.interfaces.comm.InterfaceDataCallsComm;
+import common.interfaces.comm.InterfaceIHMMainCallsComm;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
-
-import client.communication.implementations.*;
 
 /**
  * Controller for the communication client, entry point for the communication module.
@@ -182,7 +183,7 @@ public class CommClientController {
             UUID owner_id = owner.getUuid();
             UUID requester_id = interfaceCommDataClient.askRequesterId();
             clientConnectionsManager.openConnectionToClient(owner_id);
-            clientConnectionsManager.sendToClient(owner_id, new FetchRemoteProfileMessage(requester_id));
+            clientConnectionsManager.sendToClient(owner_id, new RequestRemoteProfileMessage(requester_id));
             logger.log(INFO, "Requested the profile of the user {0}", owner_id);
         } catch (RuntimeException ex) {
             // for example the owner is not known (he just left): IHM Main must not wait for an answer
