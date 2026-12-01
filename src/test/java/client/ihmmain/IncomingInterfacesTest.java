@@ -81,7 +81,7 @@ class IncomingInterfacesTest {
         manager.getInterfaceForData().notifyNewUser(alice.getSharedInfo(), List.of(first));
         manager.getInterfaceForData().displayNewVideo(second);
         fx(() -> { assertEquals(List.of(alice.getSharedInfo()), manager.getDisplayedUsers()); return null; });
-        //manager.getInterfaceForData().refreshUserList(alice.getSharedInfo());
+        manager.getInterfaceForData().refreshUserList(alice.getSharedInfo().getUuid());
         fx(() -> {
             assertTrue(manager.getDisplayedUsers().isEmpty());
             assertEquals(List.of(second), manager.getDisplayedVideos());
