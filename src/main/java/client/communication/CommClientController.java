@@ -19,11 +19,11 @@ import common.interfaces.comm.InterfaceIHMMainCallsComm;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
 
 /**
- * Controller for the communication client, entry point for the communication module.
- * How to use:
- * <ol>
- *   <li>Create an instance of {@code CommClientController}; the constructor requires no interface.</li>
- * </ol>
+ * Controller of the communication module on the client side and its entry point
+ * It manages the connection to the server and also direct connections with the other clients
+ *
+ * @author Eliott
+ * @version 1.0
  */
 public class CommClientController {
     private static final System.Logger logger = System.getLogger(CommClientController.class.getName());
