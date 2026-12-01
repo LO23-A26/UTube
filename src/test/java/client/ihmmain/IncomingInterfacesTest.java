@@ -136,6 +136,31 @@ class IncomingInterfacesTest {
         }
     }
 
+    @Test void profileArrivingAfterLeavingTheUserDetailScreenIsNotSwallowed() throws Exception {
+        IHMMainManager manager = new IHMMainManager();
+        UserFull alice = new UserFull("alice", "secret", "Alice", "Example", LocalDate.of(2000, 1, 2));
+        Stage stage = fx(() -> {
+            Stage window = new Stage();
+            manager.start(window);
+            window.hide();
+            manager.showUserDetail(alice.getSharedInfo());
+            manager.showContent(IHMMainManager.HOME_VIEW); // the user leaves before the profile arrives
+            return window;
+        });
+        manager.getInterfaceForComm().displayRemoteProfile(alice);
+        try {
+            fx(() -> { assertEquals("alice", profilePane().getHeaderText()); return null; });
+        } finally {
+            fx(() -> {
+                List.copyOf(Window.getWindows()).stream()
+                        .filter(w -> w instanceof Stage s && "Profil utilisateur".equals(s.getTitle()))
+                        .forEach(Window::hide);
+                stage.close();
+                return null;
+            });
+        }
+    }
+
     private static DialogPane profilePane() {
         Window window = Window.getWindows().stream()
                 .filter(w -> w instanceof Stage s && "Profil utilisateur".equals(s.getTitle())).findFirst().orElseThrow();
