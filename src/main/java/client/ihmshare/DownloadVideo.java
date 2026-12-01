@@ -3,6 +3,7 @@ package client.ihmshare;
 import common.dataclasses.VideoFull;
 import common.dataclasses.VideoLight;
 import common.interfaces.comm.InterfaceIHMShareCallsComm;
+import javafx.scene.control.Alert;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;

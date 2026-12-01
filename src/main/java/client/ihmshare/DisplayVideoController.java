@@ -343,7 +343,7 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private void rateVideo() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShare_calls_Comm comm = core.getInterfaceFromCommunication();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         if (selected_rating == 0) {
             showError("Choisissez une note entre 1 et 5 étoiles.");
             return;
@@ -366,7 +366,7 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private void commentVideo() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShare_calls_Comm comm = core.getInterfaceFromCommunication();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         String text = comment_field.getText().strip();
         if (text.isEmpty()) {
             return;
@@ -395,7 +395,7 @@ public class DisplayVideoController extends ShareController {
     /** "Supprimer" on "Mon avis" (sequences "Suppression commentaire" and "Suppression note"). */
     private void deleteMyReview() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShare_calls_Comm comm = core.getInterfaceFromCommunication();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         if (me == null || comm == null) {
             showError("La suppression n'est pas disponible pour le moment.");
             return;
@@ -467,7 +467,12 @@ public class DisplayVideoController extends ShareController {
         }
     }
 
-    private Map<UUID, Rating> ratings() {
+    /**
+     * Getter for ratings
+     *
+     * @return (Map<UUID, Rating>) list of ratings
+     */
+    private Map<UUID, Rating> getRatings() {
         if (video_full == null) {
             return new HashMap<>();
         }
