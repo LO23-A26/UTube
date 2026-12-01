@@ -3,13 +3,15 @@ package client.ihmshare;
 import common.dataclasses.VideoFull;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
 
 /**
  * Implementation of the Communication calls IHM Share Interface.
  * The calls come from the network threads, so the display is done on the JavaFX thread.
  *
  * @author IHM-Share
- * @version 1.1
+ * @author Romain Tesseyre
+ * @version 1.2
  */
 public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCallsIHMShare {
 

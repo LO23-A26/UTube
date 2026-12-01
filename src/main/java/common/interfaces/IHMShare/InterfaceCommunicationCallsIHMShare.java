@@ -5,8 +5,8 @@ import common.dataclasses.VideoFull;
 /**
  * Interface for Communication to call IHM-Share.
  *
- * @author IHM-Share 
- * @version 1.0
+ * @author IHM-Share
+ * @version 1.1
  */
 public interface InterfaceCommunicationCallsIHMShare {
 

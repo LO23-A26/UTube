@@ -1,20 +1,20 @@
 package client.ihmshare;
 
-import client.ihmmain.IHMMainManager;
-import common.dataclasses.VideoLight;
-import common.interfaces.comm.InterfaceIHMShare_calls_Comm;
-import common.interfaces.data.InterfaceIhmShareCallsDataClient;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Node;
-import javafx.scene.Parent;
-import javafx.scene.layout.StackPane;
-
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+
+import client.ihmmain.IHMMainManager;
+import common.dataclasses.VideoLight;
+import common.interfaces.comm.InterfaceIHMShareCallsComm;
+import common.interfaces.data.InterfaceIhmShareCallsDataClient;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Node;
+import javafx.scene.Parent;
+import javafx.scene.layout.StackPane;
 
 /**
  * Core of the IHM Share component. Only references the elements of the module so that
@@ -30,7 +30,7 @@ import java.util.List;
  */
 public class IHMShareCore {
 
-    private InterfaceIHMShare_calls_Comm interface_from_communication;
+    private InterfaceIHMShareCallsComm interface_from_communication;
     private InterfaceIhmShareCallsDataClient interface_from_data;
     // TODO: interface_from_ihm_main, once IHM-Main publishes its interface for IHM-Share in common
     // (needed to open the window 08a "Gérer les accès")
@@ -49,6 +49,10 @@ public class IHMShareCore {
     /**
      * A screen displayed in the container: the nodes put in it and, for an IHM-Share screen,
      * its FXML path and controller. The content left by IHM-Main has no path nor controller.
+     *
+     * @param fxml_path  (String) path of the FXML file of the screen, null for the content left by IHM-Main
+     * @param nodes      (List<Node>) nodes displayed in the container for this screen
+     * @param controller (ShareController) controller of the screen, null for the content left by IHM-Main
      */
     private record Screen(String fxml_path, List<Node> nodes, ShareController controller) {
     }
@@ -125,6 +129,7 @@ public class IHMShareCore {
     /**
      * "Retour": displays the previous screen again, with its state. From the first
      * IHM-Share screen, puts back the content IHM-Main had in the container.
+     * Does nothing if the history is empty.
      */
     public void goBack() {
         if (!history.isEmpty()) {
@@ -140,7 +145,7 @@ public class IHMShareCore {
      * @return (C) controller of the displayed screen
      */
     @SuppressWarnings("unchecked") // the screen with this FXML path was loaded with a controller of type C
-    public <C extends ShareController> C backTo(String fxml_path) {
+    public <C extends ShareController> C goBackTo(String fxml_path) {
         boolean in_history = history.stream().anyMatch(screen -> fxml_path.equals(screen.fxml_path()));
         if (!in_history) {
             return show(fxml_path);
@@ -153,6 +158,15 @@ public class IHMShareCore {
         return (C) target.controller();
     }
 
+    /**
+     * Loads an FXML view, displays it in the container in place of the current content,
+     * links its controller to this core and asks the controller to refresh its view
+     *
+     * @param fxml_path (String) path of the FXML file of the screen
+     * @return (C) controller of the displayed screen
+     * @throws IllegalStateException if IHM-Main has not given its container yet
+     * @throws UncheckedIOException  if the FXML file cannot be loaded
+     */
     private <C extends ShareController> C show(String fxml_path) {
         if (container == null) {
             throw new IllegalStateException("No container: IHM-Main must call an IHM-Share method with its StackPane first");
@@ -172,6 +186,12 @@ public class IHMShareCore {
         return controller;
     }
 
+    /**
+     * Puts a previously displayed screen back in the container and, if it is an
+     * IHM-Share screen, asks its controller to refresh its view
+     *
+     * @param screen (Screen) screen to display again
+     */
     private void restore(Screen screen) {
         container.getChildren().setAll(screen.nodes());
         current_screen = screen.controller() == null ? null : screen;
@@ -204,9 +224,9 @@ public class IHMShareCore {
     /**
      * Set the interface used by IHM Share to call the Communication component
      *
-     * @param I (InterfaceIHMShare_calls_Comm) interface to the Communication component
+     * @param I (InterfaceIHMShareCallsComm) interface to the Communication component
      */
-    public void setInterfaceFromCommunication(InterfaceIHMShare_calls_Comm I) {
+    public void setInterfaceFromCommunication(InterfaceIHMShareCallsComm I) {
         this.interface_from_communication = I;
     }
 
@@ -222,9 +242,9 @@ public class IHMShareCore {
     /**
      * Get the interface used by IHM Share to call the Communication component
      *
-     * @return (InterfaceIHMShare_calls_Comm) interface to the Communication component, null if not plugged yet
+     * @return (InterfaceIHMShareCallsComm) interface to the Communication component, null if not plugged yet
      */
-    public InterfaceIHMShare_calls_Comm getInterfaceFromCommunication() {
+    public InterfaceIHMShareCallsComm getInterfaceFromCommunication() {
         return this.interface_from_communication;
     }
 
@@ -302,14 +322,30 @@ public class IHMShareCore {
         this.ptr_display_video_controller = ctrl;
     }
 
+    /**
+     * Set the controller of the "add video" view currently displayed, so that the answers
+     * of the other components can be displayed in it
+     *
+     * @param ctrl (AddVideoController) controller of the add video view
+     */
     public void setControllerAddVideo(AddVideoController ctrl) {
         this.ptr_add_video_controller = ctrl;
     }
 
+    /**
+     * Get the controller of the video detail view currently displayed (screens 05, 05b and 05c)
+     *
+     * @return (DisplayVideoController) controller of the video detail view, null if none is displayed
+     */
     public DisplayVideoController getControllerDisplayVideo() {
         return this.ptr_display_video_controller;
     }
 
+    /**
+     * Get the controller of the "add video" view currently displayed
+     *
+     * @return (AddVideoController) controller of the add video view, null if none is displayed
+     */
     public AddVideoController getControllerAddVideo() {
         return this.ptr_add_video_controller;
     }
