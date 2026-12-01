@@ -84,7 +84,9 @@ public class CommServerController {
         start();
     }
 
-    /** Stops accepting connections, closes active sockets, and waits for the listener to terminate. */
+    /**
+     * Stops accepting connections, closes active sockets, and waits for the listener to terminate.
+    */
     public void stop() {
         newConnectionListeningThread.requestStop();
         if (Thread.currentThread() == newConnectionListeningThread) {
