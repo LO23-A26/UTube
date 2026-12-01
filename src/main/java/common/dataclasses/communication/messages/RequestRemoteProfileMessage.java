@@ -2,29 +2,26 @@ package common.dataclasses.communication.messages;
 
 import static java.lang.System.Logger.Level.ERROR;
 import static java.lang.System.Logger.Level.INFO;
-
 import java.util.HashSet;
-import java.util.Set;
 import java.util.UUID;
 
 import client.communication.CommClientController;
 import common.dataclasses.UserFull;
-import common.dataclasses.VideoLight;
 import common.dataclasses.communication.ClientMessage;
 
 /**
  * Message sent by the client of a user (who wants to see the profile of another user) to the client of that other user
  */
-public class FetchRemoteProfileMessage implements ClientMessage {
+public class RequestRemoteProfileMessage implements ClientMessage {
 
-    private static final System.Logger logger = System.getLogger(FetchRemoteProfileMessage.class.getName());
+    private static final System.Logger logger = System.getLogger(RequestRemoteProfileMessage.class.getName());
 
     private final UUID requester_id;
 
     /**
      * @param requester_id the user who wants to see the profile, the answer is sent back to this user
      */
-    public FetchRemoteProfileMessage(UUID requester_id) {
+    public RequestRemoteProfileMessage(UUID requester_id) {
         this.requester_id = requester_id;
     }
 
@@ -38,7 +35,7 @@ public class FetchRemoteProfileMessage implements ClientMessage {
         UserFull profile_to_show = getProfileToShow(controller);
         try {
             controller.clientConnectionsManager.openConnectionToClient(requester_id);
-            controller.clientConnectionsManager.sendToClient(requester_id, new NotifyRemoteProfileMessage(profile_to_show));
+            controller.clientConnectionsManager.sendToClient(requester_id, new SendRemoteProfileMessage(profile_to_show));
         } catch (RuntimeException ex) {
             logger.log(ERROR, "Could not send the profile to the user " + requester_id, ex);
         }
