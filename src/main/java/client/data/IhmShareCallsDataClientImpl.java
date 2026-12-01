@@ -6,8 +6,12 @@ import common.dataclasses.VideoLight;
 import common.interfaces.data.InterfaceIhmShareCallsDataClient;
 
 import java.nio.file.Path;
+import java.util.Map;
 import java.util.Set;
+import java.util.List;
 import java.util.UUID;
+
+import static java.lang.System.Logger.Level.INFO;
 
 /**
  * Implementation of the IHM Share calls Dataclient interface.
@@ -32,7 +36,7 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
     public void sendDetailsRequest(UUID video_id) {
         UserLight owner_profile = findOwner(video_id);
         if (owner_profile == null) {
-            System.out.println("sendDetailsRequest - Unknown video.");
+            DataClientCore.getLogger().log(INFO,"sendDetailsRequest - Unknown video.");
             return;
         }
         UserLight requester_profile = data_client_core.getUser().getSharedInfo();
@@ -46,7 +50,7 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
      * @return The owner of the video, or null if the video is unknown.
      */
     private UserLight findOwner(UUID video_id) {
-        Set<VideoLight> videos = data_client_core.getListVideo();
+        List <VideoLight> videos = data_client_core.getListVideo();
         if (videos == null) {
             return null;
         }
@@ -79,18 +83,28 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
     @Override
     public void addVideo(Path file, String title, String creator, Set<String> tags) {
         data_client_core.addingNewVideo(file, title, creator, tags);
-        data_client_core.getInterfaceFromICM().refreshSharedVideos(data_client_core.getListVideo());
+        if (data_client_core.getInterfaceFromICM() != null) {
+            data_client_core.getInterfaceFromICM().refreshSharedVideos(data_client_core.getListVideo());
+        }
     }
 
     /**
-     * Gets the full video object. Not implemented yet.
+     * Gets the full version of a video stored on this computer.
+     * For now, only the videos uploaded by the user are stored locally.
      *
      * @param video The lightweight video object.
-     * @return null for now.
+     * @return The local VideoFull, or null if the video is not stored on this computer.
      */
     @Override
     public VideoFull getVideo(VideoLight video) {
-        return data_client_core.getUser().getUploadedVideos().get(video.getVideoId());
+        if (video == null || data_client_core.getUser() == null) {
+            return null;
+        }
+        Map<UUID, VideoFull> uploaded_videos = data_client_core.getUser().getUploadedVideos();
+        if (uploaded_videos == null) {
+            return null;
+        }
+        return uploaded_videos.get(video.getVideoId());
     }
 
     /**
