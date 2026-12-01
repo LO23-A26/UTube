@@ -27,7 +27,7 @@ public interface InterfaceCommunicationCallsIHMShare {
      * Information that the owner refused the download (access denied, error 403):
      * answer of the oldest download asked with askVideo that has not been answered yet
      *
-     * @param error (Exception) error sent back by the owner
+     * @param error (String) error sent back by the owner
      */
-    public void errorAccess(Exception error);
+    public void printError(String error);
 }

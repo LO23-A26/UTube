@@ -54,14 +54,17 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     /**
      * Information that the owner refused the download (access denied, error 403)
      *
-     * @param error (Exception) error sent back by the owner
+     * @param error (String) error sent back by the owner
      */
     @Override
-    public void errorAccess(Exception error) {
+    public void printError(String error) {
+        String message = (error == null || error.isBlank())
+                ? "Votre commentaire ou votre note n'a pas pu être enregistré."
+                : error;
         Platform.runLater(() -> {
-            if (core.getDownloadVideo() != null) {
-                core.getDownloadVideo().accessDenied(error);
-            }
+            Alert alert = new Alert(Alert.AlertType.ERROR, message);
+            alert.setHeaderText(null);
+            alert.showAndWait();
         });
     }
 }
