@@ -18,33 +18,43 @@ import common.dataclasses.communication.ServerMessage;
 
 /**
  * An active client connected to the server.
+ *
+ * @author team Communication
+ * @version 1.0
  */
 public class ActiveClient {
 
     private static final System.Logger logger = System.getLogger(ActiveClient.class.getName());
 
     private final UUID uuid;
-    private final String ipAddress;
+    private final String ip_address;
     private final int port;
-    private volatile RemoteClient remoteClient;
+    private volatile RemoteClient remote_client;
 
     private final Socket socket;
-    private final ObjectInputStream in; // Ici mettre des ObjectStreams ? 
+    private final ObjectInputStream in;
     private final ObjectOutputStream out;
     private final AtomicBoolean connected;
-    private final CommServerController serverController;
+    private final CommServerController server_controller;
 
+    /**
+     * @param socket the socket of the connection with the client
+     * @param uuid the UUID of the user of this client
+     * @param reader the input stream of the connection
+     * @param writer the output stream of the connection
+     * @param server_controller the server controller, used to handle the messages of this client
+     */
     public ActiveClient(
             Socket socket, 
             UUID uuid, 
             ObjectInputStream reader, 
             ObjectOutputStream writer, 
-            CommServerController serverController
+            CommServerController server_controller
         ) {
         this.socket = Objects.requireNonNull(socket, "socket cannot be null");
         this.uuid = Objects.requireNonNull(uuid, "uuid cannot be null");
 
-        this.ipAddress = this.socket.getInetAddress() != null
+        this.ip_address = this.socket.getInetAddress() != null
                 ? this.socket.getInetAddress().getHostAddress()
                 : "unknown";
 
@@ -54,7 +64,7 @@ public class ActiveClient {
         this.out = Objects.requireNonNull(writer);
         
         this.connected = new AtomicBoolean(true);
-        this.serverController = serverController;
+        this.server_controller = server_controller;
     }
 
     /**
@@ -70,7 +80,7 @@ public class ActiveClient {
      * @return the IP address of the client.
      */
     public String getIpAddress() {
-        return ipAddress;
+        return ip_address;
     }
 
     /**
@@ -83,24 +93,24 @@ public class ActiveClient {
 
     /**
      * Returns where the client listens for the other clients
-     * @return the card of the client or null if not announced yet
+     * @return the address of the client or null if not announced yet
      */
     public RemoteClient getRemoteClient() {
-        return remoteClient;
+        return remote_client;
     }
 
     /**
      * Remembers where the client listens for the other clients
-     * @param remoteClient the card built from the address announced by the client.
+     * @param remote_client the address built from the address announced by the client.
      */
-    public void setRemoteClient(RemoteClient remoteClient) {
-        this.remoteClient = remoteClient;
+    public void setRemoteClient(RemoteClient remote_client) {
+        this.remote_client = remote_client;
     }
 
     /**
      * Sends a message to the client.
      * @param message the message to send.
-     * @throws IOException 
+     * @throws IOException if the client is disconnected
      */
     public void send(ClientMessage message) throws IOException {
         if (!isConnected()) {
@@ -140,11 +150,11 @@ public class ActiveClient {
                 ServerMessage message;
                 try {
                         message = (ServerMessage) in.readObject();
-                        handleMessage(message); // ça il faut que ça handle les objets
-                } catch (SocketTimeoutException timeout) {
+                        handleMessage(message);
+                } catch (SocketTimeoutException ex) {
                     // Socket timeout is expected when no client data arrives; keep waiting.
                 } catch (ClassNotFoundException ex) {
-                    logger.log(ERROR,"Recieved object is not of class ServerMessage", ex);
+                    logger.log(ERROR,"Received object is not of class ServerMessage", ex);
                 } 
             }
         } catch (IOException ex) {
@@ -157,10 +167,8 @@ public class ActiveClient {
     }
 
     private void handleMessage(ServerMessage message) {
-        // Il faudra call le handler dans le message une fois qu'on a une classe message
-        // v1 avec du texte pr l'instant : on affiche la ligne recue et on repond "OK ..." pour verifier que la connexion marche.
         logger.log(INFO, "received from {0} : {1}", new Object[]{uuid, message});
-        message.handle(this.serverController, this);
+        message.handle(this.server_controller, this);
         
     }
     
