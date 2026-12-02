@@ -130,10 +130,11 @@ public class DisplayVideoController extends ShareController {
                 || !video.getVideoId().equals(video_details.getSharedInfo().getVideoId())) {
             return; // details of another video, the user has already left
         }
+        // The file path sent by the owner is a path on the owner's machine: it must never be used
+        // here, otherwise the video looks downloaded (and playable) without being downloaded
+        // (e.g. two clients on the same computer). Only the local copy, if any, is kept.
         VideoFull downloaded = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        if (video_details.getFilePath() == null && downloaded != null) {
-            video_details.setFilePath(downloaded.getFilePath()); // keep the local copy
-        }
+        video_details.setFilePath(downloaded != null ? downloaded.getFilePath() : null);
         video_full = video_details;
         initMyReview();
         refreshView();
