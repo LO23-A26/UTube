@@ -9,15 +9,20 @@ import server.communication.CommServerController;
 /**
  * Implementation of the InterfaceDataServerCallsCommServer interface.
  * This class holds the methods that the Data server can call on the communication server.
+ *
+ * @author Elliot
+ * @version 1.0
  */
 public class DataServerCallsCommServer implements InterfaceDataServerCallsCommServer {
 
     @SuppressWarnings("unused")
-    private final CommServerController commServerController;
+    private final CommServerController comm_server_controller;
 
-    // Constructor, takes in the comm server controller
-    public DataServerCallsCommServer(CommServerController commServerController) {
-        this.commServerController = commServerController;
+    /**
+     * @param comm_server_controller the server controller, to which the calls are forwarded
+     */
+    public DataServerCallsCommServer(CommServerController comm_server_controller) {
+        this.comm_server_controller = comm_server_controller;
     }
 
     @Override
