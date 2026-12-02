@@ -3,7 +3,10 @@ package common.dataclasses.communication;
 import client.communication.CommClientController;
 
 /**
- * An interface for messages send TO the client, from the server or another client.
+ * An interface for messages send TO the client, from the server or another client
+ *
+ * @author Agathe Rabasse,Eliott Thomann
+ * @version 1.0
  */
 public interface ClientMessage extends java.io.Serializable {
 
