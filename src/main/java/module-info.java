@@ -1,6 +1,7 @@
 module utube {
     requires javafx.controls;
     requires javafx.fxml;
+    requires javafx.media;
     requires java.desktop;
 
     opens client.ihmmain to javafx.fxml;
