@@ -34,6 +34,9 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
      */
     @Override
     public void sendDetailsRequest(UUID video_id) {
+        if (data_client_core.getUser() == null || data_client_core.getInterfaceFromComm() == null) {
+            return;
+        }
         UserLight owner_profile = findOwner(video_id);
         if (owner_profile == null) {
             DataClientCore.getLogger().log(INFO,"sendDetailsRequest - Unknown video.");
@@ -69,6 +72,9 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
      */
     @Override
     public UserLight getUser() {
+        if (data_client_core.getUser() == null) {
+            return null;
+        }
         return data_client_core.getUser().getSharedInfo();
     }
 

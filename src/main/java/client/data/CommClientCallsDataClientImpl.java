@@ -346,17 +346,22 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             throw new RuntimeException(e);
         }
 
-        // New path for the mp4
-        UUID saved_video_id = UUID.randomUUID();
+        // Keep original video UUID and owner so downloaded videos remain identifiable across sessions
+        VideoLight original_info = deserialized_video.getSharedInfo();
+        UUID saved_video_id = original_info != null && original_info.getVideoId() != null
+                ? original_info.getVideoId()
+                : UUID.randomUUID();
         String output_file_path = Path.of(ProfileSaver.user_dir, saved_video_id + "." + deserialized_video.getVideoFormat()).toString();
 
-        // Creation of the corresponding VideoLight object with new UUID and new owner
+        UserLight video_owner = original_info != null && original_info.getOwner() != null
+                ? original_info.getOwner()
+                : data_client_core.getUser().getSharedInfo();
         VideoLight saved_video = new VideoLight(
                 saved_video_id,
-                data_client_core.getUser().getSharedInfo(),
-                deserialized_video.getSharedInfo().getTitle(),
-                deserialized_video.getSharedInfo().getCreator(),
-                deserialized_video.getSharedInfo().getTags()
+                video_owner,
+                original_info != null ? original_info.getTitle() : null,
+                original_info != null ? original_info.getCreator() : null,
+                original_info != null ? original_info.getTags() : null
         );
 
         // Creation of new VideoFull object from deserialized one and VideoLight new object
