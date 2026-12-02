@@ -3,6 +3,7 @@ package client.ihmshare;
 import common.dataclasses.VideoFull;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
 
 /**
  * Implementation of the Communication calls IHM Share Interface.
