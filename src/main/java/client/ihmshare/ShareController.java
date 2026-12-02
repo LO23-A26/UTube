@@ -2,7 +2,6 @@ package client.ihmshare;
 
 import java.util.Optional;
 
-import client.ihmmain.Controller;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -20,17 +19,24 @@ import javafx.scene.layout.VBox;
 /**
  * Common base of the IHM-Share controllers.
  * <p>
- * The views are loaded by {@link IHMShareCore} and displayed in the StackPane received from
- * IHM-Main; the core gives each controller a pointer to itself with {@link #setCore}, then
+ * Independent from the IHM-Main controllers: the views are loaded by {@link IHMShareCore} and
+ * displayed in the StackPane received from IHM-Main. The IHM-Main view manager is only imported
+ * by the core ({@link IHMShareCore#setViewManager}) and reachable with {@code core.getViewManager()}.
+ * The core gives each controller a pointer to itself with {@link #setCore}, then
  * calls {@link #refreshView()}. Navigation between screens goes through the core
  * ({@code core.changeContent(...)}, {@code core.goBack()}, {@code core.backTo(...)}).
  *
  * @author IHM-Share
  * @version 1.0
  */
-public abstract class ShareController extends Controller {
+public abstract class ShareController {
 
     protected IHMShareCore core;
+
+    /**
+     * Update the content of the screen; called by {@link IHMShareCore} right after the view is displayed
+     */
+    public abstract void refreshView();
 
     /**
      * Keep a pointer to the IHMShareCore object
