@@ -8,6 +8,9 @@ import common.dataclasses.communication.ClientMessage;
 
 /**
  * Message sent by the client of the owner of a profile to the client of the user who asked for it
+ *
+ * @author Agathe
+ * @version 1.0
  * */
 public class SendRemoteProfileMessage implements ClientMessage {
 

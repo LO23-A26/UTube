@@ -8,25 +8,30 @@ import common.dataclasses.VideoFull;
 import common.dataclasses.communication.ClientMessage;
 import common.exceptions.AccessDeniedException;
 
-
+/**
+ * Message sent by a client to the client of the owner of a video, to get the details of this video
+ *
+ * @author Agathe, Eliott
+ * @version 1.0
+ */
 public class VideoDetailsRequestMessage implements ClientMessage {
 
-    private final UUID videoId;
+    private final UUID video_id;
     private final UserLight requester;
 
     /**
-     * @param videoId   the video whose details are requested
+     * @param video_id   the video whose details are requested
      * @param requester the user who wants to see the details
      */
-    public VideoDetailsRequestMessage(UUID videoId, UserLight requester) {
-        this.videoId = videoId;
+    public VideoDetailsRequestMessage(UUID video_id, UserLight requester) {
+        this.video_id = video_id;
         this.requester = requester;
     }
 
     /**
      * Handles the request on the owner's side : asks Data for the details and gives them to the requester
      *
-     * @param controller The client controller.
+     * @param controller The client controller
      */
     @Override
     public void handle(CommClientController controller) {
@@ -36,18 +41,17 @@ public class VideoDetailsRequestMessage implements ClientMessage {
 
         VideoFull details;
         try {
-            details = controller.interfaceCommDataClient.giveDetailsAccess(requester, videoId);
+            details = controller.interfaceCommDataClient.giveDetailsAccess(requester, video_id);
         } catch (AccessDeniedException e) {
             // The requester does not have access to the video details
-            // TODO : Handle this case appropriately, e.g., send an error message back to the requester
-            throw new IllegalStateException("Access denied for video with ID: " + videoId, e);
+            throw new IllegalStateException("Access denied for video with ID: " + video_id, e);
         }
         if (details == null) {
-            throw new IllegalStateException("No details found for video with ID: " + videoId);
+            throw new IllegalStateException("No details found for video with ID: " + video_id);
         }
 
-        UUID requesterId = requester.getUuid();
-        controller.clientConnectionsManager.openConnectionToClient(requesterId);
-        controller.clientConnectionsManager.sendToClient(requesterId, new VideoDetailsResponseMessage(details));
+        UUID requester_id = requester.getUuid();
+        controller.clientConnectionsManager.openConnectionToClient(requester_id);
+        controller.clientConnectionsManager.sendToClient(requester_id, new VideoDetailsResponseMessage(details));
     }
 }
