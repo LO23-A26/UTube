@@ -11,10 +11,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.util.HashSet;
-import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
+import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -22,6 +24,7 @@ import java.util.zip.ZipOutputStream;
 
 import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
+import common.dataclasses.VideoFull;
 
 import static java.lang.System.Logger.Level.ERROR;
 import static java.lang.System.Logger.Level.INFO;
@@ -33,6 +36,9 @@ import static java.lang.System.Logger.Level.INFO;
  * @version 3.0
  */
 public class ProfileSaver {
+
+    private static final String VIDEOS_DIR = "videos";
+    private static final int BUFFER_SIZE = 8192;
 
     static final String user_dir = getAppDataDirectory().toString();
     static final String profile_dir = Path.of(user_dir, "profile").toString();
@@ -71,41 +77,49 @@ public class ProfileSaver {
     public UserFull importProfile(String source_path) {
         createDirectory(profile_dir);
         UserFull user;
-        ZipFile zip_file;
-        try {
-            // unzip the file
+        try (ZipFile zip_file = new ZipFile(source_path)) {
+            String root_folder = zip_file.stream()
+                    .map(ZipEntry::getName)
+                    .filter(name -> name.endsWith("/user.ser"))
+                    .map(name -> {
+                        int slash = name.indexOf('/');
+                        return slash > 0 ? name.substring(0, slash) : "";
+                    })
+                    .filter(folder -> !folder.isBlank())
+                    .findFirst()
+                    .orElseThrow(() -> new IOException("Invalid profile archive: missing user.ser"));
+
             unzip(source_path, profile_dir);
 
-            // get the name of the folder unzipped
-            zip_file = new ZipFile(source_path);
-            List<String> zip_folders = zip_file.stream()
-                    .filter(ZipEntry::isDirectory)
-                    .map(ZipEntry::getName)
-                    .toList();
-            zip_file.close();
-
-            // restore the user
-            user = restoreUniqueProfile(Path.of(profile_dir, zip_folders.getFirst()).toString());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+            String imported_dir = Path.of(profile_dir, root_folder).toString();
+            user = restoreUniqueProfile(imported_dir);
+            remapImportedPaths(user, imported_dir);
+            saveProfile(user);
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
         }
         return user;
     }
 
     // Method to unzip files
     public static void unzip(String zip_file, String dest_folder) throws IOException {
+        Path dest_root = Path.of(dest_folder).toAbsolutePath().normalize();
         try (ZipInputStream zis = new ZipInputStream(new FileInputStream(zip_file))) {
             ZipEntry entry;
-            byte[] buffer = new byte[1024];
-            // loop through zip entry
+            byte[] buffer = new byte[BUFFER_SIZE];
             while ((entry = zis.getNextEntry()) != null) {
-                File new_file = new File(dest_folder + File.separator + entry.getName());
+                Path target_path = dest_root.resolve(entry.getName()).normalize();
+                if (!target_path.startsWith(dest_root)) {
+                    throw new IOException("Invalid zip entry path: " + entry.getName());
+                }
 
                 if (entry.isDirectory()) {
-                    new_file.mkdirs();
+                    Files.createDirectories(target_path);
                 } else {
-                    new File(new_file.getParent()).mkdirs();
-                    try (FileOutputStream fos = new FileOutputStream(new_file)) {
+                    if (target_path.getParent() != null) {
+                        Files.createDirectories(target_path.getParent());
+                    }
+                    try (FileOutputStream fos = new FileOutputStream(target_path.toFile())) {
                         int length;
                         while ((length = zis.read(buffer)) > 0) {
                             fos.write(buffer, 0, length);
@@ -122,17 +136,22 @@ public class ProfileSaver {
      * @param user the user to zip
      */
     public void exportProfile(String destination_path, UserFull user) {
+        if (user == null || user.getSharedInfo() == null) {
+            throw new IllegalArgumentException("Cannot export an empty profile");
+        }
         // save the profile before export it
         saveProfile(user);
 
-        String user_profile_directory = Path.of(profile_dir, user.getSharedInfo().getUuid().toString()).toString();
-        String zip_file = Path.of(destination_path, "exported_profile_" + user.getSharedInfo().getUuid() + ".zip").toString();
+        String user_uuid = user.getSharedInfo().getUuid().toString();
+        String user_profile_directory = Path.of(profile_dir, user_uuid).toString();
+        String zip_file = Path.of(destination_path, "exported_profile_" + user_uuid + ".zip").toString();
 
         try {
-            zipFolder(user_profile_directory, zip_file);
+            zipProfileWithVideos(user_profile_directory, zip_file, user.getUploadedVideos());
             DataClientCore.getLogger().log(INFO,"Folder successfully zipped!");
-        } catch (IOException e) {
-            DataClientCore.getLogger().log(ERROR,"Folder can't be zipped!");
+        } catch (IOException ex) {
+            DataClientCore.getLogger().log(ERROR, "Folder can't be zipped!", ex);
+            throw new RuntimeException("Folder can't be zipped!", ex);
         }
     }
 
@@ -143,16 +162,45 @@ public class ProfileSaver {
      * @throws IOException If an I/O error occurs
      */
     public static void zipFolder(String source_folder_path, String zip_file_path) throws IOException {
-        FileOutputStream fos = new FileOutputStream(zip_file_path);
-        ZipOutputStream zip_out = new ZipOutputStream(fos);
-        File source_folder = new File(source_folder_path);
-
-        zipFiles(source_folder, source_folder.getName(), zip_out);
-
-        zip_out.close();
-        fos.close();
+        try (FileOutputStream fos = new FileOutputStream(zip_file_path);
+             ZipOutputStream zip_out = new ZipOutputStream(fos)) {
+            File source_folder = new File(source_folder_path);
+            zipFiles(source_folder, source_folder.getName(), zip_out, false);
+        }
     }
 
+    private static void zipProfileWithVideos(String source_folder_path, String zip_file_path, Map<UUID, VideoFull> videos) throws IOException {
+        try (FileOutputStream fos = new FileOutputStream(zip_file_path);
+             ZipOutputStream zip_out = new ZipOutputStream(fos)) {
+            File source_folder = new File(source_folder_path);
+            String root_name = source_folder.getName();
+            // Skip any previously imported videos subfolder so re-exporting never creates duplicate entries
+            zipFiles(source_folder, root_name, zip_out, true);
+            zipVideos(root_name, videos, zip_out);
+        }
+    }
+
+    private static void zipVideos(String root_name, Map<UUID, VideoFull> videos, ZipOutputStream zip_out) throws IOException {
+        if (videos == null || videos.isEmpty()) {
+            return;
+        }
+        // Media files are already compressed, so avoid wasting CPU recompressing them
+        zip_out.setLevel(Deflater.NO_COMPRESSION);
+        for (Map.Entry<UUID, VideoFull> entry : videos.entrySet()) {
+            UUID video_id = entry.getKey();
+            VideoFull video = entry.getValue();
+            if (video_id == null || video == null || video.getFilePath() == null) {
+                continue;
+            }
+            File video_file = new File(video.getFilePath());
+            if (!video_file.isFile()) {
+                DataClientCore.getLogger().log(ERROR, "Skipping missing video during export: " + video.getFilePath());
+                continue;
+            }
+            String entry_name = root_name + "/" + VIDEOS_DIR + "/" + exportedVideoFileName(video_id, video);
+            writeFileToZip(video_file, entry_name, zip_out);
+        }
+    }
 
     /**
      * Recursive method to add files and directories to the ZIP file
@@ -161,7 +209,7 @@ public class ProfileSaver {
      * @param zip_out The ZipOutputStream to write to
      * @throws IOException If an I/O error occurs
      */
-    private static void zipFiles(File file_to_zip, String file_name, ZipOutputStream zip_out) throws IOException {
+    private static void zipFiles(File file_to_zip, String file_name, ZipOutputStream zip_out, boolean skip_videos_dir) throws IOException {
         if (file_to_zip.isHidden()) {
             return;
         }
@@ -175,20 +223,27 @@ public class ProfileSaver {
             }
             File[] children = file_to_zip.listFiles();
             if (children != null) {
-                for (File childFile : children) {
-                    zipFiles(childFile, file_name + "/" + childFile.getName(), zip_out);
+                for (File child_file : children) {
+                    if (skip_videos_dir && child_file.isDirectory() && VIDEOS_DIR.equals(child_file.getName())) {
+                        continue;
+                    }
+                    zipFiles(child_file, file_name + "/" + child_file.getName(), zip_out, skip_videos_dir);
                 }
             }
             return;
         }
+        writeFileToZip(file_to_zip, file_name, zip_out);
+    }
+
+    private static void writeFileToZip(File file_to_zip, String entry_name, ZipOutputStream zip_out) throws IOException {
         try (FileInputStream fis = new FileInputStream(file_to_zip)) {
-            ZipEntry zip_entry = new ZipEntry(file_name);
-            zip_out.putNextEntry(zip_entry);
-            byte[] bytes = new byte[1024];
+            zip_out.putNextEntry(new ZipEntry(entry_name));
+            byte[] bytes = new byte[BUFFER_SIZE];
             int length;
             while ((length = fis.read(bytes)) >= 0) {
                 zip_out.write(bytes, 0, length);
             }
+            zip_out.closeEntry();
         }
     }
 
@@ -355,6 +410,13 @@ public class ProfileSaver {
         // set manually the avatar image
         String avatar_path = user_parsed.getSharedInfo().getAvatarPath();
         if (avatar_path != null) {
+            if (!Files.isRegularFile(Path.of(avatar_path))) {
+                Path local_avatar = Path.of(dir_name, extractFileName(avatar_path));
+                if (Files.isRegularFile(local_avatar)) {
+                    avatar_path = local_avatar.toString();
+                    user_parsed.getSharedInfo().setAvatarPath(avatar_path);
+                }
+            }
             user_parsed.getSharedInfo().setAvatar(avatar_path);
         }
 
@@ -366,6 +428,54 @@ public class ProfileSaver {
         }
 
         return user_parsed;
+    }
+
+    private void remapImportedPaths(UserFull user, String imported_dir) {
+        if (user == null) {
+            return;
+        }
+        if (user.getSharedInfo() != null && user.getSharedInfo().getAvatarPath() != null) {
+            String avatar_name = extractFileName(user.getSharedInfo().getAvatarPath());
+            Path local_avatar = Path.of(imported_dir, avatar_name);
+            if (Files.isRegularFile(local_avatar)) {
+                user.getSharedInfo().setAvatarPath(local_avatar.toString());
+                user.getSharedInfo().setAvatar(local_avatar.toString());
+            } else if (!Files.isRegularFile(Path.of(user.getSharedInfo().getAvatarPath()))) {
+                user.getSharedInfo().setAvatarPath(null);
+            }
+        }
+        Map<UUID, VideoFull> videos = user.getUploadedVideos();
+        if (videos != null) {
+            for (Map.Entry<UUID, VideoFull> entry : videos.entrySet()) {
+                UUID video_id = entry.getKey();
+                VideoFull video = entry.getValue();
+                if (video_id == null || video == null) {
+                    continue;
+                }
+                Path local_video = Path.of(imported_dir, VIDEOS_DIR, exportedVideoFileName(video_id, video));
+                if (Files.isRegularFile(local_video)) {
+                    video.setFilePath(local_video.toString());
+                }
+            }
+        }
+    }
+
+    private static String extractFileName(String path) {
+        if (path == null) {
+            return "";
+        }
+        int last_slash = Math.max(path.lastIndexOf('/'), path.lastIndexOf('\\'));
+        return last_slash >= 0 ? path.substring(last_slash + 1) : path;
+    }
+
+    private static String exportedVideoFileName(UUID video_id, VideoFull video) {
+        if (video.getVideoFormat() != null) {
+            return video_id + "." + video.getVideoFormat();
+        }
+        String file_name = extractFileName(video.getFilePath());
+        int dot = file_name.lastIndexOf('.');
+        String extension = dot >= 0 ? file_name.substring(dot) : "";
+        return video_id + extension;
     }
 
     /**
