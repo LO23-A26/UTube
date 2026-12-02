@@ -7,6 +7,9 @@ import common.dataclasses.communication.ClientMessage;
 /**
  * Server-to-client message telling a client that another user shared a video.
  * On reception, the video is added to the local index through the data client.
+ *
+ * @author Valentine
+ * @version 1.0
  */
 public class NotifyVideoSharedMessage implements ClientMessage {
     private final VideoLight video;
