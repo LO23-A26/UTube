@@ -13,20 +13,29 @@ import common.dataclasses.communication.ClientMessage;
 
 /**
  * The other clients connected (P2P)
+ *
+ * @author team Communication
+ * @version 1.0
  */
 public class ClientConnectionsManager {
 
     private static final System.Logger logger = System.getLogger(ClientConnectionsManager.class.getName());
 
     // available clients by their user uuid
-    private final Map<UUID, RemoteClient> availableClients;
-    private final CommClientController clientController;
+    private final Map<UUID, RemoteClient> available_clients;
+    private final CommClientController client_controller;
 
-    public ClientConnectionsManager(CommClientController clientController) {
-        this.availableClients = new ConcurrentHashMap<>();
-        this.clientController = clientController;
+    /**
+     * @param client_controller the client controller
+     */
+    public ClientConnectionsManager(CommClientController client_controller) {
+        this.available_clients = new ConcurrentHashMap<>();
+        this.client_controller = client_controller;
     }
 
+    /**
+     * Creates a manager without a controller (for the tests)
+     */
     public ClientConnectionsManager() {
         this(null);
     }
@@ -40,8 +49,8 @@ public class ClientConnectionsManager {
         if (client == null || client.getUuid() == null || client.getIP() == null) {
             return;
         }
-        client.setClientController(clientController);
-        availableClients.put(client.getUuid(), client);
+        client.setClientController(client_controller);
+        available_clients.put(client.getUuid(), client);
     }
 
     /**
@@ -56,12 +65,12 @@ public class ClientConnectionsManager {
         }
 
         // if client is connected, disconnect it first
-        RemoteClient client = availableClients.get(uuid);
+        RemoteClient client = available_clients.get(uuid);
         if (client != null && client.isConnected()) {
             client.disconnect();
         }
 
-        return availableClients.remove(uuid) != null;
+        return available_clients.remove(uuid) != null;
     }
 
     /**
@@ -74,14 +83,14 @@ public class ClientConnectionsManager {
         if (uuid == null) {
             return null;
         }
-        return availableClients.get(uuid);
+        return available_clients.get(uuid);
     }
 
     /**
      * Returns a string representation of the client, for logging purposes.
      * For now just the IP address and port, or "forgotten" if the client is not known.
-     * @param uuid
-     * @return
+     * @param uuid of the client
+     * @return the IP address and port of the client
      */
     public String getClientString(UUID uuid) {
         RemoteClient remote = this.getClient(uuid);
@@ -92,7 +101,7 @@ public class ClientConnectionsManager {
 
     /**
      * Opens a connection to a remote client, if it is known and not already connected.
-     * @param client the remote client to connect to
+     * @param uuid the UUID of the client to connect to
      */
     public void openConnectionToClient(UUID uuid) {
         RemoteClient client = this.getClient(uuid);
@@ -114,8 +123,10 @@ public class ClientConnectionsManager {
 
     /**
      * Registers the socket initiated by another client by the listening thread
-     * @param uuid
-     * @param socket
+     * @param uuid the UUID of the client that opened the connection
+     * @param socket the socket of the connection
+     * @param reader the input stream of the connection
+     * @param writer the output stream of the connection
      */
     public void receiveConnectionFromClient(UUID uuid, Socket socket, ObjectInputStream reader, ObjectOutputStream writer) {
         RemoteClient client = getClient(uuid); 
@@ -130,9 +141,9 @@ public class ClientConnectionsManager {
      * @param message the message to send
      */
     public void sendToClient(UUID uuid, ClientMessage message) {
-        UUID my_id = clientController.interfaceCommDataClient.askRequesterId();
+        UUID my_id = client_controller.interfaceCommDataClient.askRequesterId();
         if (my_id != null && my_id.equals(uuid)) {
-            message.handle(clientController);
+            message.handle(client_controller);
             return;
         }
 
