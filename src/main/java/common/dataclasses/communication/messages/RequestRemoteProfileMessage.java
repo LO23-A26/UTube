@@ -11,6 +11,9 @@ import common.dataclasses.communication.ClientMessage;
 
 /**
  * Message sent by the client of a user (who wants to see the profile of another user) to the client of that other user
+ *
+ * @author Agathe
+ * @version 1.0
  */
 public class RequestRemoteProfileMessage implements ClientMessage {
 
@@ -37,7 +40,7 @@ public class RequestRemoteProfileMessage implements ClientMessage {
             controller.clientConnectionsManager.openConnectionToClient(requester_id);
             controller.clientConnectionsManager.sendToClient(requester_id, new SendRemoteProfileMessage(profile_to_show));
         } catch (RuntimeException ex) {
-            logger.log(ERROR, "Could not send the profile to the user " + requester_id, ex);
+            logger.log(ERROR, "Could not send the profile to the requester", ex);
         }
     }
 

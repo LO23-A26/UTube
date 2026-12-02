@@ -8,14 +8,17 @@ import common.dataclasses.communication.ClientMessage;
 /**
  * Server-to-client message telling a client that a video was deleted.
  * On reception, the video is removed from the local index through the data client.
+ *
+ * @author Valentine
+ * @version 1.0
  */
 public class NotifyVideoDeletedMessage implements ClientMessage {
-    private final UUID videoId;
+    private final UUID video_id;
     /**
-     * @param videoId the UUID of the deleted video.
+     * @param video_id the UUID of the deleted video.
      */
-    public NotifyVideoDeletedMessage(UUID videoId) {
-        this.videoId = videoId;
+    public NotifyVideoDeletedMessage(UUID video_id) {
+        this.video_id = video_id;
     }
     /**
      * Removes the video from the local index.
@@ -24,6 +27,6 @@ public class NotifyVideoDeletedMessage implements ClientMessage {
      */
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.removeVideoFromUser(videoId);
+        controller.interfaceCommDataClient.removeVideoFromUser(video_id);
     }
 }
