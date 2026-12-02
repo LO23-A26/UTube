@@ -1,10 +1,10 @@
 package client.ihmshare;
 
-import client.ihmmain.IHMMainManager;
-import common.dataclasses.UserFull;
 import java.util.ArrayList;
 import java.util.List;
 
+import client.ihmmain.IHMMainManager;
+import common.dataclasses.UserFull;
 import common.dataclasses.VideoLight;
 import common.interfaces.data.InterfaceIhmMainCallsDataClient;
 import javafx.fxml.FXML;
@@ -87,6 +87,11 @@ public class ManageVideosController extends ShareController {
         core.setControllerAddVideo(add_video);
     }
 
+    /**
+     * "Supprimer": the video is no longer available for the other users.
+     * 
+     * @param video (VideoLight) the video to delete
+     */
     /** "Gérer les accès": window 08a, provided by IHM-Main. */
     @SuppressWarnings("unused") // the video will be given to the window 08a
     private void manageAccess(VideoLight video) {

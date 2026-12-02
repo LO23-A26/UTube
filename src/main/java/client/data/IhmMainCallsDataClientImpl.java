@@ -5,9 +5,9 @@ import common.dataclasses.ContactList;
 import common.dataclasses.UserLight;
 import common.dataclasses.UserFull;
 import common.dataclasses.VideoLight;
+import common.dataclasses.Index;
 import common.interfaces.data.InterfaceIhmMainCallsDataClient;
 
-import java.io.IOException;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -16,8 +16,8 @@ import java.util.ArrayList;
 /**
  * Implementation of the IHM Main calls Dataclient interface
  *
- * @author Lucas Dompnier
- * @version 1.0
+ * @author Lucas Dompnier, Jean Van Gysel
+ * @version 2.0
  */
 public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClient {
 
@@ -26,6 +26,8 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
     public IhmMainCallsDataClientImpl(DataClientCore data_client_core) {
         this.data_client_core = data_client_core;
     }
+
+
 
     @Override
     public UserFull getUser(){
@@ -39,17 +41,18 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public void exportProfileData(String destination_path) {
-
+        data_client_core.getProfileSaver().exportProfile(destination_path, data_client_core.getUser());
     }
 
-    /**
+/**
      * Imports profile data from a specified path.
      *
      * @param source_path The string path from where data should be imported.
      */
     @Override
     public void importProfileData(String source_path) {
-
+        UserFull user = data_client_core.getProfileSaver().importProfile(source_path);
+        data_client_core.setUser(user);
     }
 
     /**
@@ -78,9 +81,7 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * @param video_id The UUID of the video to delete.
      */
     @Override
-    public void deleteLocalVideo(UUID video_id) {
-
-    }
+    public void deleteLocalVideo(UUID video_id) { }
 
     /**
      * Requests a connection for a user.
@@ -92,37 +93,38 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public boolean requestConnection(String pseudo, String password, String ip_address, int port) {
+        Set<UserFull> profiles;
+        try {
+            profiles = data_client_core.getProfileSaver().restoreProfile();
+        } catch (RuntimeException ex) {
+            throw new AuthentificationFailed("requestConnection - Error while restoring profiles.");
+        }
+        if (profiles == null || profiles.isEmpty()) {
+            throw new AuthentificationFailed("requestConnection - Error while restoring profiles.");
+        }
         boolean found = false;
-        List <VideoLight> video_list = null;
-        try{
-            for (UserFull u : data_client_core.getProfileSaver().restoreProfile()) {
-                if (u.getPassword().equals(password) && u.getSharedInfo().getPseudo().equals(pseudo)) {
-                    found = true;
-                    video_list = new ArrayList<VideoLight>();
-                    if(u.getSharedVideos()!=null){
-                        video_list.addAll(u.getSharedVideos());
-                    }
-                    data_client_core.setUser(u);
-                    data_client_core.getListVideo().addAll(video_list);
+        List<VideoLight> video_list = null;
+        for (UserFull u : profiles) {
+            if (u.getPassword().equals(password) && u.getSharedInfo().getPseudo().equals(pseudo)) {
+                found = true;
+                video_list = new ArrayList<>();
+                if (u.getSharedVideos() != null) {
+                    video_list.addAll(u.getSharedVideos());
                 }
+                data_client_core.setUser(u);
+                data_client_core.getListVideo().addAll(video_list);
             }
-        }catch(RuntimeException e){
-            throw new AuthentificationFailed("Error while restoring profiles.");
         }
-
         if (found) {
-            try{
+            try {
                 data_client_core.getInterfaceFromComm().sendProfileInfo(ip_address, port, video_list, pseudo);
-            }catch(RuntimeException e){
-                throw new AuthentificationFailed(e.getMessage());
+            } catch (RuntimeException ex) {
+                throw new AuthentificationFailed(ex.getMessage());
             }
-
             return true;
+        } else {
+            throw new AuthentificationFailed("requestConnection - Information don't match.");
         }
-        else {
-            throw new AuthentificationFailed("Information don't match.");
-        }
-
     }
 
     /**
@@ -164,8 +166,14 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public List<UserLight> getConnectedUsers() {
-        return List.of();
+        return data_client_core.getConnectedUser();
     }
+
+    @Override
+    public Index getLocalIndex() {
+        return data_client_core.getIndexLocal();
+    }
+
 
     /**
      * Gets all contacts within a specific contact list.
@@ -220,7 +228,8 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public void requestRemoteProfile(UserLight owner_profile, UserLight requester_profile) {
-
+        // TODO: call InterfaceDataCallsComm.requestFetchRemoteProfile once added by Comm
+        DataClientCore.getLogger().log(System.Logger.Level.INFO, "requestRemoteProfile: Comm interface not ready yet");
     }
 
     /**
@@ -233,11 +242,11 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public List<VideoLight> searchSharedVideos(String title, String creator, Set<String> tags) {
-        return List.of();
+        if (data_client_core != null) {
+            return data_client_core.searchSharedVideos(title, creator, tags);
+        }
+        return new ArrayList<>();
     }
 
-    public DataClientCore getDataClientCore() {
-        return data_client_core;
-    }
 }
 

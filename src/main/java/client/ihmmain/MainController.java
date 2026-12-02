@@ -3,12 +3,19 @@ package client.ihmmain;
 import java.util.ArrayList;
 import java.util.List;
 
+import static java.lang.System.Logger.Level.ERROR;
+
+import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
 import common.dataclasses.VideoLight;
 import common.interfaces.IHMShare.InterfaceIHMMainCallsIHMShare;
+import common.interfaces.data.InterfaceIhmMainCallsDataClient;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.Cursor;
 import javafx.scene.Parent;
 import javafx.scene.control.Label;
+import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
@@ -21,6 +28,8 @@ import javafx.scene.layout.VBox;
  */
 public class MainController extends Controller {
 
+    private static final System.Logger logger = System.getLogger(MainController.class.getName());
+
     @FXML
     private ToggleButton home_tab;
     @FXML
@@ -29,20 +38,16 @@ public class MainController extends Controller {
     private VBox users_panel;
     @FXML
     private VBox users_container;
-
-    /** Called by the manager when the main view is displayed: draws the users panel. */
-    @Override
-    public void refreshView() {
-        refreshUserList();
-    }
+    @FXML 
+    private TextField search_field;
 
     /** Redraws the users panel from the users kept by the manager (filled by the Data notifications). */
     void refreshUserList() {
-        List<String> pseudos = new ArrayList<>();
+        List<UserLight> users = new ArrayList<>();
         for (UserLight user : viewManager.getDisplayedUsers()) {
-            if (user.getPseudo() != null) pseudos.add(user.getPseudo());
+            if (user.getPseudo() != null) users.add(user);
         }
-        displayConnectedUsers(pseudos);
+        displayConnectedUsers(users);
     }
 
     /** Replaces the screen displayed in the content area. */
@@ -50,9 +55,36 @@ public class MainController extends Controller {
         content_pane.getChildren().setAll(content);
     }
 
+    /**
+     * Checks whether the given screen is the one shown in the content area.
+     *
+     * @param content root of a screen
+     * @return true if it is displayed in the content area
+     */
+    boolean isContent(Parent content) {
+        return content_pane.getChildren().contains(content);
+    }
+
+    /** Called by the FXMLLoader once the view is loaded (the manager is already set by the controller factory). */
+    @FXML
+    private void initialize() {
+        refreshUserList();
+        //Emptying the search input reload the complete catalogue
+        search_field.textProperty().addListener((obs, old_text, new_text) -> {
+            if (new_text.isBlank() && !old_text.isBlank()) viewManager.clearSearch();
+        });
+    }
+    /** Lauch the research based on the text in the search input */
+    @FXML 
+    private void search() {
+        viewManager.searchVideos(search_field.getText());
+        home_tab.setSelected(true);
+    }
     /** "Accueil" (home) tab of the header. */
     @FXML
     private void showHome() {
+        // Back to the full catalog: clearing the field triggers the listener, which ends the search
+        search_field.clear();
         viewManager.showContent(IHMMainManager.HOME_VIEW);
         // A ToggleButton is deselected when it is clicked again
         home_tab.setSelected(true);
@@ -68,6 +100,7 @@ public class MainController extends Controller {
 
     /** Back to the home screen from a screen without a tab (Mon profil...): also reselects the "Accueil" tab. */
     void backToHome() {
+        search_field.clear();
         viewManager.showContent(IHMMainManager.HOME_VIEW);
         home_tab.setSelected(true);
     }
@@ -114,16 +147,17 @@ public class MainController extends Controller {
         viewManager.changeView(IHMMainManager.LOGIN_VIEW);
     }
 
-    private void displayConnectedUsers(List<String> pseudos) {
+    private void displayConnectedUsers(List<UserLight> users) {
         Label group_title = new Label("Connecté·e·s");
         group_title.getStyleClass().add("list-title");
         users_container.getChildren().setAll(group_title);
-        for (String pseudo : pseudos) {
-            users_container.getChildren().add(createUserRow(pseudo));
+        for (UserLight user : users) {
+            users_container.getChildren().add(createUserRow(user));
         }
     }
 
-    private static HBox createUserRow(String pseudo) {
+    private HBox createUserRow(UserLight user) {
+        String pseudo = user.getPseudo();
         Label avatar = new Label(pseudo.substring(0, Math.min(2, pseudo.length())).toUpperCase());
         avatar.getStyleClass().add("avatar");
         avatar.setMinSize(32, 32);
@@ -133,6 +167,39 @@ public class MainController extends Controller {
         online.setStyle("-fx-font-style: italic;");
         HBox row = new HBox(avatar, new Label(pseudo), online);
         row.getStyleClass().add("user-row");
+        row.setOnMouseClicked(event -> openUserDetail(user));
+        row.setCursor(Cursor.HAND);
         return row;
+    }
+
+    /**
+     * Opens the user detail screen for the selected user.
+     *
+     * @param user the selected user
+     */
+    private void openUserDetail(UserLight user) {
+        viewManager.showUserDetail(user);
+        // No tab of the header matches the user detail screen
+        home_tab.setSelected(false);
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        UserFull local_user = data == null ? null : data.getUser();
+        if (local_user == null || local_user.getSharedInfo() == null) {
+            // Nobody can request the profile: show it as unavailable instead of waiting for the timeout
+            viewManager.getController(UserDetailController.class).displayProfile(null);
+            return;
+        }
+        UserLight requester = local_user.getSharedInfo();
+        // The request goes through the network: run it off the JavaFX thread so the window does not freeze
+        Task<Void> request = new Task<>() {
+            @Override protected Void call() {
+                data.requestRemoteProfile(user, requester);
+                return null;
+            }
+        };
+        // On failure the user detail view shows "Profil indisponible" when its timeout ends
+        request.setOnFailed(event -> logger.log(ERROR, "Remote profile request failed", request.getException()));
+        Thread worker = new Thread(request, "ihm-main-remote-profile");
+        worker.setDaemon(true);
+        worker.start();
     }
 }

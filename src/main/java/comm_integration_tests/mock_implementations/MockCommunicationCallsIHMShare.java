@@ -15,7 +15,7 @@ public class MockCommunicationCallsIHMShare implements InterfaceCommunicationCal
         System.out.println("[MockCommunicationCallsIHMShare] downloadDone: " + videoPath);
     }
 
-      @Override
+    @Override
     public void printError(String error) {
         System.out.println("[MockCommunicationCallsIHMShare] printError: " + error);
     }

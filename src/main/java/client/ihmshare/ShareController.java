@@ -24,7 +24,7 @@ import javafx.scene.layout.VBox;
  * by the core ({@link IHMShareCore#setViewManager}) and reachable with {@code core.getViewManager()}.
  * The core gives each controller a pointer to itself with {@link #setCore}, then
  * calls {@link #refreshView()}. Navigation between screens goes through the core
- * ({@code core.changeContent(...)}, {@code core.goBack()}, {@code core.backTo(...)}).
+ * ({@code core.changeContent(...)}, {@code core.goBackTo()}, {@code core.backTo(...)}).
  *
  * @author IHM-Share
  * @version 1.0

@@ -1,10 +1,5 @@
 package client.ihmshare;
 
-import common.dataclasses.VideoFull;
-import common.dataclasses.VideoLight;
-import common.interfaces.comm.InterfaceIHMShareCallsComm;
-import javafx.scene.control.Alert;
-
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
@@ -13,6 +8,11 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+
+import common.dataclasses.VideoFull;
+import common.dataclasses.VideoLight;
+import common.interfaces.comm.InterfaceIHMShareCallsComm;
+import javafx.scene.control.Alert;
 
 /**
  * Manager of the downloads of IHM-Share (sequence "Télécharger vidéo").

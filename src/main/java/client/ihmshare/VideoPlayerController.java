@@ -8,6 +8,10 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaException;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
 import javafx.util.Duration;
 
 import java.nio.file.Files;
@@ -15,20 +19,19 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 /**
- * Controller of the video player (06).
- * <p>
- * TODO: real playback needs the javafx-media module (MediaPlayer + MediaView in screen_pane),
- * which is not a dependency of the project yet. For now the view checks the file and shows the controls.
+ * Controller of the video player (06): plays a local MP4 video with the JavaFX MediaPlayer
+ * (design document §3, use case 4.2.3, sequence 5.2.4).
  *
  * @author IHM-Share
  * @author Romain Tesseyre
- * @version 1.1
+ * @version 1.2
  */
 public class VideoPlayerController extends ShareController {
 
     public static final String VIEW = "/client/ihmshare/video-player-view.fxml";
 
     private static final String NOT_AVAILABLE = "La vidéo n'est pas disponible sur cette machine.";
+    private static final String NOT_READABLE = "Ce format vidéo ne peut pas être lu.";
 
     @FXML
     private StackPane screen_pane;
@@ -47,6 +50,10 @@ public class VideoPlayerController extends ShareController {
     private boolean playing;
     /** True if the file of the video exists and can be read by the player. */
     private boolean playable;
+    /** Player of the loaded video, null if no video can be played. */
+    private MediaPlayer media_player;
+    /** Display of the player, placed in screen_pane under the play icon. */
+    private MediaView media_view;
 
     /**
      * Load the local video to play
@@ -54,17 +61,47 @@ public class VideoPlayerController extends ShareController {
      * @param video (VideoFull) downloaded or shared video, with its local file path
      */
     public void loadVideo(VideoFull video) {
+        disposePlayer();
         this.video = video;
         this.playing = false;
         String error = checkPlayable(video.getFilePath());
         playable = error == null;
-        if (error != null) {
-            showError(error);
-        }
         displayProgress(Duration.ZERO, Duration.UNKNOWN);
         refreshView();
-        // TODO: once javafx-media is a dependency, create the Media, the MediaPlayer and a MediaView in screen_pane,
-        //  then call displayProgress from the listener of the current time of the player
+        if (error != null) {
+            showError(error);
+            return;
+        }
+        try {
+            // Media needs a URI ("file:///..."), not a plain path
+            Media media = new Media(Path.of(video.getFilePath()).toUri().toString());
+            media_player = new MediaPlayer(media);
+        } catch (MediaException e) {
+            playable = false;
+            showError(NOT_READABLE);
+            return;
+        }
+
+        media_view = new MediaView(media_player);
+        media_view.setPreserveRatio(true);
+        media_view.fitWidthProperty().bind(screen_pane.widthProperty());
+        media_view.fitHeightProperty().bind(screen_pane.heightProperty());
+        screen_pane.getChildren().add(0, media_view);
+
+        media_player.currentTimeProperty().addListener(
+                (observable, old_time, new_time) -> displayProgress(new_time, media_player.getTotalDuration()));
+        media_player.setOnReady(() -> displayProgress(media_player.getCurrentTime(), media_player.getTotalDuration()));
+        media_player.setOnEndOfMedia(() -> {
+            media_player.stop();
+            playing = false;
+            refreshView();
+        });
+        media_player.setOnError(() -> {
+            playable = false;
+            playing = false;
+            refreshView();
+            showError(NOT_READABLE);
+        });
     }
 
     @Override
@@ -82,8 +119,13 @@ public class VideoPlayerController extends ShareController {
      */
     @FXML
     private void togglePlay() {
-        if (!playable) {
+        if (!playable || media_player == null) {
             return;
+        }
+        if (playing) {
+            media_player.pause();
+        } else {
+            media_player.play();
         }
         playing = !playing;
         // TODO: play() or pause() the MediaPlayer once javafx-media is a dependency
@@ -94,8 +136,23 @@ public class VideoPlayerController extends ShareController {
     @FXML
     private void goBack() {
         playing = false;
-        // TODO: stop() then dispose() the MediaPlayer once javafx-media is a dependency
+        disposePlayer();
         core.goBack();
+    }
+
+    /**
+     * Stop the player and free the video file, so that the sound stops when leaving the screen
+     */
+    private void disposePlayer() {
+        if (media_player != null) {
+            media_player.stop();
+            media_player.dispose();
+            media_player = null;
+        }
+        if (media_view != null) {
+            screen_pane.getChildren().remove(media_view);
+            media_view = null;
+        }
     }
 
     /**
