@@ -9,6 +9,9 @@ import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
+import javafx.scene.media.Media;
+import javafx.scene.media.MediaPlayer;
+import javafx.scene.media.MediaView;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -47,6 +50,7 @@ public class VideoPlayerController extends ShareController {
     private boolean playing;
     /** True if the file of the video exists and can be read by the player. */
     private boolean playable;
+    private MediaPlayer mediaPlayer;
 
     /**
      * Load the local video to play
@@ -65,6 +69,25 @@ public class VideoPlayerController extends ShareController {
         refreshView();
         // TODO: once javafx-media is a dependency, create the Media, the MediaPlayer and a MediaView in screen_pane,
         //  then call displayProgress from the listener of the current time of the player
+        if (playable) {
+            if (mediaPlayer != null) {
+                mediaPlayer.stop();
+                mediaPlayer.dispose();
+            }
+            String source = Path.of(video.getFilePath()).toUri().toString();
+            Media media = new Media(source);
+            mediaPlayer = new MediaPlayer(media);
+
+            MediaView mediaView = new MediaView(mediaPlayer);
+            mediaView.setPreserveRatio(true);
+            mediaView.fitWidthProperty().bind(screen_pane.widthProperty());
+            mediaView.fitHeightProperty().bind(screen_pane.heightProperty());
+            screen_pane.getChildren().setAll(mediaView);
+
+            mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) ->
+                    displayProgress(newTime, mediaPlayer.getTotalDuration())
+            );
+        }
     }
 
     @Override
@@ -87,6 +110,13 @@ public class VideoPlayerController extends ShareController {
         }
         playing = !playing;
         // TODO: play() or pause() the MediaPlayer once javafx-media is a dependency
+        if (mediaPlayer != null) {
+            if (playing) {
+                mediaPlayer.play();
+            } else {
+                mediaPlayer.pause();
+            }
+        }
         refreshView();
     }
 
@@ -95,6 +125,11 @@ public class VideoPlayerController extends ShareController {
     private void goBack() {
         playing = false;
         // TODO: stop() then dispose() the MediaPlayer once javafx-media is a dependency
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.dispose();
+            mediaPlayer = null;
+        }
         core.goBack();
     }
 
