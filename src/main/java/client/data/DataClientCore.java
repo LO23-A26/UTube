@@ -186,6 +186,7 @@ public class DataClientCore {
         VideoFull video = createVideo(file, title, creator, tags);
         // 2. Add it to the list + save User's Profile
         saveLocally(video);
+        user.addSharedVideo(video.getSharedInfo());
         // 3. Send it to Comm for sharing purposes. If this fail, you'll know
         boolean announced = announceVideo(video.getSharedInfo());
         if (!announced) {
@@ -248,7 +249,6 @@ public class DataClientCore {
 
             UUID video_id = video.getSharedInfo().getVideoId();
             user.addUploadedVideo(video_id, video);
-            user.addSharedVideo(video.getSharedInfo());
             try {
                 profileSaver.saveProfile(user);
             } catch (RuntimeException e) {
