@@ -11,6 +11,12 @@ import java.util.concurrent.ConcurrentHashMap;
 import client.communication.RemoteClient;
 import common.dataclasses.communication.ClientMessage;
 
+/**
+ * Keeps the clients connected to the server, and sends them the messages of the server
+ *
+ * @author team Communication
+ * @version 1.0
+ */
 public class ConnectionsManager {
 
     private static final System.Logger logger = System.getLogger(ConnectionsManager.class.getName());
@@ -18,6 +24,9 @@ public class ConnectionsManager {
     // map of clients by uuid
     private final Map<UUID, ActiveClient> clients;
 
+    /**
+     * Creates an empty manager, with no connected client
+     */
     public ConnectionsManager() {
         this.clients = new ConcurrentHashMap<>();
     }
@@ -58,12 +67,12 @@ public class ConnectionsManager {
      * The initiator already knows about the change, so notifying it would only
      * duplicate the information on its side.
      *
-     * @param excludedUuid the UUID of the client that initiated the event, which must not receive the message.
+     * @param excluded_uuid the UUID of the client that initiated the event, which must not receive the message.
      * @param message      the message to send.
      */
-    public void broadcastMessageExcept(UUID excludedUuid, ClientMessage message) {
+    public void broadcastMessageExcept(UUID excluded_uuid, ClientMessage message) {
         for (ActiveClient client : clients.values()) {
-            if (client.getUuid().equals(excludedUuid)) {
+            if (client.getUuid().equals(excluded_uuid)) {
                 continue;
             }
             try {
@@ -75,6 +84,11 @@ public class ConnectionsManager {
         }
     }
 
+    /**
+     * Sends a message to every connected client
+     *
+     * @param message the message to send
+     */
     public void broadcastMessage(ClientMessage message) {
         for (ActiveClient client : clients.values()) {
             try {
@@ -86,7 +100,12 @@ public class ConnectionsManager {
         }
     }
 
-    /** @return true if this call actually removed the client. */
+    /**
+     * Removes a client from the connected clients and closes its connection
+     *
+     * @param client the client to disconnect
+     * @return true if this call actually removed the client
+     */
     public boolean disconnectClient(ActiveClient client) {
         if (client == null) {
             return false;
