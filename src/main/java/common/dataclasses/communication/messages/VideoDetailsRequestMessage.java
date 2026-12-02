@@ -11,7 +11,7 @@ import common.exceptions.AccessDeniedException;
 /**
  * Message sent by a client to the client of the owner of a video, to get the details of this video
  *
- * @author Agathe, Eliott
+ * @author Eliott, Myriam
  * @version 1.0
  */
 public class VideoDetailsRequestMessage implements ClientMessage {
@@ -42,9 +42,9 @@ public class VideoDetailsRequestMessage implements ClientMessage {
         VideoFull details;
         try {
             details = controller.interfaceCommDataClient.giveDetailsAccess(requester, video_id);
-        } catch (AccessDeniedException e) {
+        } catch (AccessDeniedException ex) {
             // The requester does not have access to the video details
-            throw new IllegalStateException("Access denied for video with ID: " + video_id, e);
+            throw new IllegalStateException("Access denied for video with ID: " + video_id, ex);
         }
         if (details == null) {
             throw new IllegalStateException("No details found for video with ID: " + video_id);

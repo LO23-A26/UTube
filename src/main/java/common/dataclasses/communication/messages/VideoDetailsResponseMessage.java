@@ -8,7 +8,7 @@ import common.dataclasses.communication.ClientMessage;
 /**
  * Message sent by the client of the owner of a video to the client that asked for its details
  *
- * @author Agathe, Eliott
+ * @author Myriam, Eliott
  * @version 1.0
  */
 public class VideoDetailsResponseMessage implements ClientMessage {

@@ -14,7 +14,7 @@ public interface ServerMessage extends java.io.Serializable {
      * Handles the message by performing the appropriate action on the server side.
      *
      * @param controller the server controller.
-     * @param active_client the client   the message
+     * @param active_client the client that sent the message
      */
     public void handle(CommServerController controller, ActiveClient active_client);
 
