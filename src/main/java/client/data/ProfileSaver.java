@@ -71,23 +71,23 @@ public class ProfileSaver {
     public UserFull importProfile(String source_path) {
         createDirectory(profile_dir);
         UserFull user;
-        ZipFile zip_file;
-        try {
+        try (ZipFile zip_file = new ZipFile(source_path)) {
             // unzip the file
             unzip(source_path, profile_dir);
 
             // get the name of the folder unzipped
-            zip_file = new ZipFile(source_path);
             List<String> zip_folders = zip_file.stream()
                     .filter(ZipEntry::isDirectory)
                     .map(ZipEntry::getName)
                     .toList();
-            zip_file.close();
+            if (zip_folders.isEmpty()) {
+                throw new IOException("Invalid profile archive: missing profile directory");
+            }
 
             // restore the user
             user = restoreUniqueProfile(Path.of(profile_dir, zip_folders.getFirst()).toString());
-        } catch (IOException e) {
-            throw new RuntimeException(e);
+        } catch (IOException ex) {
+            throw new RuntimeException(ex);
         }
         return user;
     }
@@ -131,8 +131,9 @@ public class ProfileSaver {
         try {
             zipFolder(user_profile_directory, zip_file);
             DataClientCore.getLogger().log(INFO,"Folder successfully zipped!");
-        } catch (IOException e) {
-            DataClientCore.getLogger().log(ERROR,"Folder can't be zipped!");
+        } catch (IOException ex) {
+            DataClientCore.getLogger().log(ERROR, "Folder can't be zipped!", ex);
+            throw new RuntimeException("Folder can't be zipped!", ex);
         }
     }
 

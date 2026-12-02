@@ -347,11 +347,12 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         }
 
         // New path for the mp4
-        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat()).toString();
+        UUID saved_video_id = UUID.randomUUID();
+        String output_file_path = Path.of(ProfileSaver.user_dir, saved_video_id + "." + deserialized_video.getVideoFormat()).toString();
 
         // Creation of the corresponding VideoLight object with new UUID and new owner
         VideoLight saved_video = new VideoLight(
-                UUID.randomUUID(),
+                saved_video_id,
                 data_client_core.getUser().getSharedInfo(),
                 deserialized_video.getSharedInfo().getTitle(),
                 deserialized_video.getSharedInfo().getCreator(),
@@ -367,7 +368,12 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
                 deserialized_video.getComments()
         );
 
-        data_client_core.saveLocally(saved_video_full);
+        // Keep downloaded video out of shared_videos so it is not re-shared on next login
+        UserFull current_user = data_client_core.getUser();
+        if (current_user != null) {
+            current_user.addUploadedVideo(saved_video_id, saved_video_full);
+            data_client_core.getProfileSaver().saveProfile(current_user);
+        }
 
         // Deserialization and saving of the mp4
         FileOutputStream fos;

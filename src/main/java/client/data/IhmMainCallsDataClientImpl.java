@@ -111,7 +111,10 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
                     video_list.addAll(u.getSharedVideos());
                 }
                 data_client_core.setUser(u);
+                data_client_core.getConnectedUser().clear();
+                data_client_core.getListVideo().clear();
                 data_client_core.getListVideo().addAll(video_list);
+                break;
             }
         }
         if (found) {
