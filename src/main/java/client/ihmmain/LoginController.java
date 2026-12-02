@@ -34,8 +34,8 @@ public class LoginController extends Controller {
     private Hyperlink import_profile_link;
     private boolean connecting;
 
-    @Override
-    public void refreshView() {
+    @FXML
+    private void initialize() {
         errorLabel.setVisible(false);
     }
 

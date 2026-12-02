@@ -2,6 +2,7 @@ package client.ihmmain;
 
 /**
  * Common base class of all the IHM Main controllers.
+ * The manager is given before the FXML {@code initialize()}, so subclasses can use it there.
  */
 public abstract class Controller {
 
@@ -10,7 +11,4 @@ public abstract class Controller {
     void setViewManager(IHMMainManager viewManager) {
         this.viewManager = viewManager;
     }
-
-    /** Called by the {@link IHMMainManager} right after the view is displayed. */
-    public abstract void refreshView();
 }

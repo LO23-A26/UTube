@@ -26,8 +26,13 @@ public class HomeController extends Controller {
     @FXML
     private Label empty_label;
 
-    @Override
-    public void refreshView() {
+    @FXML
+    private void initialize() {
+        refreshVideos();
+    }
+
+    /** Redraws the cards from the videos currently known by the manager. */
+    void refreshVideos() {
         displayVideos(viewManager.getDisplayedVideos());
     }
 

@@ -31,9 +31,9 @@ public class MainController extends Controller {
     @FXML
     private VBox users_container;
 
-    /** Called by the manager when the main view is displayed: draws the users panel. */
-    @Override
-    public void refreshView() {
+    /** Draws the users panel when the main view is loaded. */
+    @FXML
+    private void initialize() {
         refreshUserList();
     }
 

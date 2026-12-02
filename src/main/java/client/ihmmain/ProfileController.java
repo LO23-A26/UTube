@@ -54,8 +54,9 @@ public class ProfileController extends Controller {
 
     private String avatar_path;
 
-    @Override
-    public void refreshView() {
+    /** Fills the form with the local profile given by Data. */
+    @FXML
+    private void initialize() {
         error_label.setVisible(false);
         password_field.clear();
 

@@ -42,8 +42,8 @@ public class CreateProfileController extends Controller {
 
     private String avatar_path;
 
-    @Override
-    public void refreshView() {
+    @FXML
+    private void initialize() {
         error_label.setVisible(false);
     }
 

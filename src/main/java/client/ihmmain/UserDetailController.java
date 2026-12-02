@@ -108,7 +108,7 @@ public class UserDetailController extends Controller {
         stopProfileTimeout();
         this.profile = profile;
         awaited_user = null;
-        refreshView();
+        showProfile();
     }
 
     /**
@@ -131,8 +131,7 @@ public class UserDetailController extends Controller {
     }
 
     /** Updates the profile header once a profile has been provided. */
-    @Override
-    public void refreshView() {
+    private void showProfile() {
         if (profile == null) {
             return;
         }
