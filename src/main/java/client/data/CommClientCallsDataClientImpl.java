@@ -69,6 +69,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
         if(video_full != null){
             video_full.addComment(comment);
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new AddCommentFailed("Can't find the video");
         }
@@ -86,6 +87,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             if(old_comment == null){
                 throw new EditCommentFailed("Can't find the comment");
             }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new EditCommentFailed("Can't find the video");
         }
@@ -100,6 +102,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
         if(video_full != null){
             video_full.addRating(rating);
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new AddRatingFailed("Can't find the video");
         }
@@ -117,6 +120,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             if(old_rating == null){
                 throw new EditRatingFailed("Can't find the comment");
             }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new EditRatingFailed("Can't find the video");
         }
@@ -135,6 +139,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             if(comment == null){
                 throw new DelCommentFailed("Can't find the comment");
             }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new DelCommentFailed("Can't find the video");
         }
@@ -153,6 +158,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             if(rating == null){
                 throw new DelRatingFailed("Can't find the rating");
             }
+            data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
         }else{
             throw new DelRatingFailed("Can't find the video");
         }
@@ -261,8 +267,8 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         for (int i = length_mp4_bytes ; i < length_mp4_bytes + 1000 ; i++){
             video_object_and_mp4_bytes[i] = -128;
         }
-        for (int i = length_mp4_bytes + 1000 ; i < length_object_bytes ; i++){
-            video_object_and_mp4_bytes[i] = video_object_bytes[i];
+        for (int i = 0 ; i < length_object_bytes ; i++){
+            video_object_and_mp4_bytes[length_mp4_bytes + 1000 + i] = video_object_bytes[i];
         }
 
         return video_object_and_mp4_bytes;
@@ -278,7 +284,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         int start;
         int start_separatory = 0;
         boolean check;
-        for (int i = 0 ; i < byte_array.length ; i++){
+        for (int i = 0 ; i <= byte_array.length - 1000 ; i++){
             if (byte_array[i] == -128){
                 start = i;
                 check = true;
@@ -341,7 +347,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         }
 
         // New path for the mp4
-        String output_file_path = ProfileSaver.user_dir + deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat();
+        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat()).toString();
 
         // Creation of the corresponding VideoLight object with new UUID and new owner
         VideoLight saved_video = new VideoLight(
@@ -373,6 +379,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         }
         try {
             fos.write(mp4_bytes);
+            fos.close();
         }
         catch (IOException e){
             throw new RuntimeException(e);
@@ -420,14 +427,13 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
     /**
      * Removes a user from the system.
      *
-     * @param user_profile The full user profile to remove.
+     * @param user_id The UUID of the user to remove.
      */
-    public void removeUser(UserFull user_profile){
-        data_client_core.removeRemoteUserFromLocalIndex(user_profile.getSharedInfo().getUuid());
-    }
-
-    public void removeUserById(UUID user_id){
-        data_client_core.removeRemoteUserFromLocalIndex(user_id);
+    @Override
+    public void removeUser(UUID user_id){
+        if (this.data_client_core != null) {
+            this.data_client_core.removeRemoteUserFromLocalIndex(user_id);
+        }
     }
 
 

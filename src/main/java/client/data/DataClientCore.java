@@ -68,7 +68,9 @@ public class DataClientCore {
                 }
             }
             index_local.getVideoList().removeIf(v -> v.getOwner() != null && user_id.equals(v.getOwner().getUuid()));
-            if (user_to_remove != null){interface_from_ICM.refreshUserList(user_to_remove);} // ATTENTION ATTENTION voir avec IhmMain pour que signature soit Userlight et pas UserFull
+            if (user_to_remove != null && interface_from_ICM != null) {
+                interface_from_ICM.refreshUserList(user_id);
+            }
 
         }
     }
@@ -191,11 +193,11 @@ public class DataClientCore {
         boolean announced = announceVideo(video.getSharedInfo());
         if (!announced) {
             // Si problème dans l'annonce, la vidéo est conservée, pas de retour en arrière
-            logger.log(ERROR,"addingNewVideo : « " + video.getSharedInfo().getTitle()
+            logger.log(ERROR, "addingNewVideo : « " + video.getSharedInfo().getTitle()
                     + " » enregistrée en local mais pas annoncée aux autres utilisateurs. "
                     + "Elle sera envoyée à la prochaine connexion.");
         }
-
+        getListVideo().add(video.getSharedInfo());
     }
 
     VideoFull createVideo(Path file, String title, String creator, Set<String> tags) {
@@ -296,6 +298,24 @@ public class DataClientCore {
         }
         String normalized = Normalizer.normalize(input, Normalizer.Form.NFD);
         return normalized.replaceAll("\\p{M}", "").toLowerCase().trim();
+    }
+
+    /**
+     * Retrieves a connected user by UUID from the local index.
+     *
+     * @param user_id The UUID of the connected user.
+     * @return The matching UserLight, or null if not found.
+     */
+    public UserLight getConnectedUserLight(UUID user_id) {
+        if (user_id == null || getConnectedUser() == null) {
+            return null;
+        }
+        for (UserLight user_light : getConnectedUser()) {
+            if (user_id.equals(user_light.getUuid())) {
+                return user_light;
+            }
+        }
+        return null;
     }
 
     public List<VideoLight> searchSharedVideos(String title, String creator, Set<String> tags) {

@@ -1,5 +1,7 @@
 package client.ihmshare;
 
+import java.util.Optional;
+
 import client.ihmmain.Controller;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
@@ -15,15 +17,13 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.VBox;
 
-import java.util.Optional;
-
 /**
  * Common base of the IHM-Share controllers.
  * <p>
  * The views are loaded by {@link IHMShareCore} and displayed in the StackPane received from
  * IHM-Main; the core gives each controller a pointer to itself with {@link #setCore}, then
  * calls {@link #refreshView()}. Navigation between screens goes through the core
- * ({@code core.changeContent(...)}, {@code core.goBack()}, {@code core.backTo(...)}).
+ * ({@code core.changeContent(...)}, {@code core.goBackTo()}, {@code core.backTo(...)}).
  *
  * @author IHM-Share
  * @version 1.0
@@ -89,6 +89,12 @@ public abstract class ShareController extends Controller {
         return row;
     }
 
+    /**
+     * Check if a node is inside of a button
+     * 
+     * @param node (Node) the node to check
+     * @return (boolean) true if the node is in a button
+     */
     private static boolean isInsideButton(Node node) {
         for (Node current = node; current != null; current = current.getParent()) {
             if (current instanceof Button) {
