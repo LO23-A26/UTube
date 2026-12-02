@@ -33,7 +33,6 @@ public class NotifyDisconnectionMessage implements ClientMessage {
         // this client can no longer be contacted directly
         controller.clientConnectionsManager.removeClient(user_id);
         controller.interfaceCommDataClient.removeUser(user_id);
-        // data client, once the data team has provided a method taking a UUID.
         logger.log(INFO, "user disconnected: {0}", user_id);   // TEMP
     }
 }
