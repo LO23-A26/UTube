@@ -25,7 +25,6 @@ import java.util.stream.Stream;
  */
 public class UserDetailController extends Controller {
 
-    private static final int INITIALS_LENGTH = 2;
     private static final int CARD_SPACING = 6;
     private static final int PROFILE_TIMEOUT_SECONDS = 10;
     private static final String LOADING_TEXT = "Chargement du profil…";
@@ -55,7 +54,8 @@ public class UserDetailController extends Controller {
     public void displayLoading(UserLight user) {
         awaited_user = user;
         profile = null;
-        showPseudo(user.getPseudo());
+        pseudo_label.setText(user.getPseudo());
+        MainController.applyAvatar(avatar_label, user, 98, "?");
         identity_label.setText(LOADING_TEXT);
         videos_container.getChildren().clear();
         empty_label.setVisible(false);
@@ -138,20 +138,12 @@ public class UserDetailController extends Controller {
         if (profile == null) {
             return;
         }
-        showPseudo(profile.getSharedInfo().getPseudo());
+        UserLight shared_info = profile.getSharedInfo();
+        pseudo_label.setText(shared_info != null ? shared_info.getPseudo() : "");
+        MainController.applyAvatar(avatar_label, shared_info, 98, "?");
         identity_label.setText(formatIdentity(profile.getFirstName(), profile.getLastName(),
                 profile.getBirthDate(), LocalDate.now()));
         displayVideos(profile.getSharedVideos());
-    }
-
-    /**
-     * Displays the user's pseudo and avatar initials.
-     *
-     * @param pseudo the user's pseudo
-     */
-    private void showPseudo(String pseudo) {
-        pseudo_label.setText(pseudo);
-        avatar_label.setText(pseudo.substring(0, Math.min(INITIALS_LENGTH, pseudo.length())).toUpperCase());
     }
 
     /**

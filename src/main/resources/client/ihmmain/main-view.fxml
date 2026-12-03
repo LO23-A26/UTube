@@ -60,7 +60,7 @@
                     </graphic>
                 </Button>
                 <!-- Click on the avatar: "Mon profil" screen (mockup 12) -->
-                <Label text="Me" styleClass="avatar" minWidth="38" minHeight="38" prefWidth="38" prefHeight="38"
+                <Label fx:id="my_avatar_label" text="Me" styleClass="avatar" minWidth="38" minHeight="38" prefWidth="38" prefHeight="38"
                        style="-fx-cursor: hand;" onMouseClicked="#showProfile"/>
                 <Button text="Se déconnecter" styleClass="small" onAction="#logout"/>
             </HBox>

@@ -1,5 +1,6 @@
 package client.ihmshare;
 
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -29,6 +30,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.ImagePattern;
+import javafx.scene.shape.Circle;
 
 /**
  * Controller of the video detail view: screens 05 (not downloaded), 05b (downloaded)
@@ -53,6 +56,8 @@ public class DisplayVideoController extends ShareController {
     private Label title_label;
     @FXML
     private Label info_label;
+    @FXML
+    private Label owner_avatar;
     @FXML
     private Hyperlink owner_link;
     @FXML
@@ -172,6 +177,9 @@ public class DisplayVideoController extends ShareController {
         title_label.setText(video.getTitle());
         info_label.setText(infoText(video));
         UserLight owner = video.getOwner();
+        if (owner_avatar != null) {
+            applyAvatar(owner_avatar, owner, 34);
+        }
         owner_link.setText(owner != null ? owner.getPseudo() : "Inconnu·e");
         // TODO: open the user detail (11) of IHM-Main when an interface allows it
 
@@ -298,7 +306,7 @@ public class DisplayVideoController extends ShareController {
         }
         text.setWrapText(true);
 
-        HBox row = new HBox(12, avatar(), new VBox(2, title, text));
+        HBox row = new HBox(12, avatar(user), new VBox(2, title, text));
         row.getStyleClass().add("list-row");
         return row;
     }
@@ -553,14 +561,36 @@ public class DisplayVideoController extends ShareController {
     /**
      * Create an avatar
      * 
+     * @param user (UserLight) user whose avatar is displayed
      * @return (Label) fxml object corresponding to the avatar
      */
-    private static Label avatar() {
+    private static Label avatar(UserLight user) {
         Label avatar = new Label();
         avatar.getStyleClass().add("avatar");
         avatar.setMinSize(32, 32);
         avatar.setPrefSize(32, 32);
+        applyAvatar(avatar, user, 32);
         return avatar;
+    }
+
+    private static void applyAvatar(Label label, UserLight user, double size) {
+        if (user != null && user.getAvatarBytes() != null && user.getAvatarBytes().length > 0) {
+            Image image = new Image(new ByteArrayInputStream(user.getAvatarBytes()));
+            if (!image.isError()) {
+                Circle circle = new Circle((size - 2) / 2.0);
+                circle.setFill(new ImagePattern(image));
+                label.setText("");
+                label.setGraphic(circle);
+                return;
+            }
+        }
+        label.setGraphic(null);
+        String pseudo = user == null ? null : user.getPseudo();
+        if (pseudo != null && !pseudo.isBlank()) {
+            label.setText(pseudo.substring(0, Math.min(2, pseudo.length())).toUpperCase());
+        } else {
+            label.setText("?");
+        }
     }
 
     /**
