@@ -227,6 +227,10 @@ public class MainController extends Controller {
             return;
         }
         UserLight requester = local_user.getSharedInfo();
+        if (user != null && requester.getUuid() != null && requester.getUuid().equals(user.getUuid())) {
+            viewManager.getController(UserDetailController.class).displayProfile(local_user);
+            return;
+        }
         // The request goes through the network: run it off the JavaFX thread so the window does not freeze
         Task<Void> request = new Task<>() {
             @Override protected Void call() {
