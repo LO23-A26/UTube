@@ -36,6 +36,7 @@ import server.communication.CommServerController;
 /**
  * Bob rates a video of Anna. The rating goes directly from the client of Bob to the client of Anna,
  * who owns the video, and Anna's Data stores it.
+ * Anna can also rate her own video, her client gives it to her own Data.
  */
 class ClientRatingTest {
 
@@ -55,6 +56,7 @@ class ClientRatingTest {
     private UserLight bobLight;
     private UUID videoId;
     private Rating rating;
+    private Rating annaRating;
 
     @BeforeEach
     void setUp() throws IOException, InterruptedException {
@@ -68,6 +70,7 @@ class ClientRatingTest {
         VideoLight annaVideo = new VideoLight(annaLight, "Anna - video 1", "Anna", Set.of("test", "comm"));
         videoId = annaVideo.getVideoId();
         rating = new Rating(bobLight, videoId, LocalDate.now(), 4);
+        annaRating = new Rating(annaLight, videoId, LocalDate.now(), 5);
 
         // --- mocks des modules externes ---
         InterfaceCommServerCallsDataServer dataServerMock = mock(InterfaceCommServerCallsDataServer.class);
@@ -185,6 +188,17 @@ class ClientRatingTest {
         // the next rating of Bob still arrives
         bobClient.getIhmShareCallsComm().addRating(rating, annaLight);
         verify(annaDataMock, timeout(TIMEOUT_MS)).addRating(any());
+    }
+
+    @Test
+    void annaAjouteUneNoteSurSaVideo_sesDonneesLaRecoivent() {
+        annaClient.getIhmShareCallsComm().addRating(annaRating, annaLight);
+
+        ArgumentCaptor<Rating> captor = ArgumentCaptor.forClass(Rating.class);
+        verify(annaDataMock, timeout(TIMEOUT_MS)).addRating(captor.capture());
+        assertEquals(videoId, captor.getValue().getVideoId());
+        assertEquals(annaLight.getUuid(), captor.getValue().getAuthor().getUuid());
+        assertEquals(5, captor.getValue().getValue());
     }
 
     private static int findFreePort() throws IOException {
