@@ -64,6 +64,10 @@ public class LoginController extends Controller {
             if (Boolean.TRUE.equals(request.getValue())) {
                 // Preserve integration/client navigation; Data acceptance is not a network acknowledgement.
                 viewManager.showContent(IHMMainManager.HOME_VIEW);
+                MainController main_controller = viewManager.getController(MainController.class);
+                if (main_controller != null) {
+                    main_controller.refreshMyAvatar();
+                }
             } else {
                 showMessage("La demande de connexion a été refusée.");
             }

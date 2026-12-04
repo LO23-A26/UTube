@@ -1,5 +1,6 @@
 package client.ihmmain;
 
+import java.io.ByteArrayInputStream;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -17,9 +18,12 @@ import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleButton;
+import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.ImagePattern;
+import javafx.scene.shape.Circle;
 
 /**
  * Controller of the main view of the logged-in screens: header, connected users
@@ -40,6 +44,8 @@ public class MainController extends Controller {
     private VBox users_container;
     @FXML 
     private TextField search_field;
+    @FXML
+    private Label my_avatar_label;
 
     /** Redraws the users panel from the users kept by the manager (filled by the Data notifications). */
     void refreshUserList() {
@@ -100,6 +106,7 @@ public class MainController extends Controller {
 
     /** Back to the home screen from a screen without a tab (Mon profil...): also reselects the "Accueil" tab. */
     void backToHome() {
+        refreshMyAvatar();
         search_field.clear();
         viewManager.showContent(IHMMainManager.HOME_VIEW);
         home_tab.setSelected(true);
@@ -156,12 +163,43 @@ public class MainController extends Controller {
         }
     }
 
+    void refreshMyAvatar() {
+        if (my_avatar_label == null || viewManager == null) {
+            return;
+        }
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        UserFull local_user = data == null ? null : data.getUser();
+        UserLight user_light = local_user == null ? null : local_user.getSharedInfo();
+        applyAvatar(my_avatar_label, user_light, 38, "Me");
+    }
+
+    static void applyAvatar(Label label, UserLight user, double size, String fallback_text) {
+        if (user != null && user.getAvatarBytes() != null && user.getAvatarBytes().length > 0) {
+            Image image = new Image(new ByteArrayInputStream(user.getAvatarBytes()));
+            if (!image.isError()) {
+                Circle circle = new Circle((size - 2) / 2.0);
+                circle.setFill(new ImagePattern(image));
+                label.setText("");
+                label.setGraphic(circle);
+                return;
+            }
+        }
+        label.setGraphic(null);
+        String pseudo = user == null ? null : user.getPseudo();
+        if (pseudo != null && !pseudo.isBlank()) {
+            label.setText(pseudo.substring(0, Math.min(2, pseudo.length())).toUpperCase());
+        } else {
+            label.setText(fallback_text);
+        }
+    }
+
     private HBox createUserRow(UserLight user) {
         String pseudo = user.getPseudo();
-        Label avatar = new Label(pseudo.substring(0, Math.min(2, pseudo.length())).toUpperCase());
+        Label avatar = new Label();
         avatar.getStyleClass().add("avatar");
         avatar.setMinSize(32, 32);
         avatar.setPrefSize(32, 32);
+        applyAvatar(avatar, user, 32, "?");
         Label online = new Label("(en ligne)");
         online.getStyleClass().add("text-secondary");
         online.setStyle("-fx-font-style: italic;");
@@ -189,6 +227,10 @@ public class MainController extends Controller {
             return;
         }
         UserLight requester = local_user.getSharedInfo();
+        if (user != null && requester.getUuid() != null && requester.getUuid().equals(user.getUuid())) {
+            viewManager.getController(UserDetailController.class).displayProfile(local_user);
+            return;
+        }
         // The request goes through the network: run it off the JavaFX thread so the window does not freeze
         Task<Void> request = new Task<>() {
             @Override protected Void call() {
