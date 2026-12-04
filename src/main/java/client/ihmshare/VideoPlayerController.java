@@ -50,6 +50,7 @@ public class VideoPlayerController extends ShareController {
     private boolean playing;
     /** True if the file of the video exists and can be read by the player. */
     private boolean playable;
+    private boolean ended;
     private MediaPlayer mediaPlayer;
 
     /**
@@ -60,6 +61,7 @@ public class VideoPlayerController extends ShareController {
     public void loadVideo(VideoFull video) {
         this.video = video;
         this.playing = false;
+        this.ended = false;
         String error = checkPlayable(video.getFilePath());
         playable = error == null;
         if (error != null) {
@@ -87,6 +89,12 @@ public class VideoPlayerController extends ShareController {
             mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) ->
                     displayProgress(newTime, mediaPlayer.getTotalDuration())
             );
+            mediaPlayer.setOnEndOfMedia(() -> {
+                playing = false;
+                ended = true;
+                mediaPlayer.pause();   // keeps the last frame on screen
+                refreshView();         // button back to "Lecture", play icon visible
+            });
         }
     }
 
@@ -112,6 +120,10 @@ public class VideoPlayerController extends ShareController {
         // TODO: play() or pause() the MediaPlayer once javafx-media is a dependency
         if (mediaPlayer != null) {
             if (playing) {
+                if (ended) {
+                    mediaPlayer.seek(Duration.ZERO);
+                    ended = false;
+                }
                 mediaPlayer.play();
             } else {
                 mediaPlayer.pause();
