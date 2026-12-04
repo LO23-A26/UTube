@@ -36,6 +36,8 @@ import server.communication.CommServerController;
 /**
  * Bob comments a video of Anna. The comment goes directly from the client of Bob to the client of Anna,
  * who owns the video, and Anna's Data stores it.
+ * Anna can also comment her own video: her message does not go through the network,
+ * her client gives it to her own Data.
  */
 class ClientCommentTest {
 
@@ -49,12 +51,14 @@ class ClientCommentTest {
     private CommClientController bobClient;
 
     private InterfaceCommClientCallsDataClient annaDataMock;
+    private InterfaceCommunicationCallsIHMShare annaIhmShareMock;
     private InterfaceCommunicationCallsIHMShare bobIhmShareMock;
 
     private UserLight annaLight;
     private UserLight bobLight;
     private UUID videoId;
     private Comment comment;
+    private Comment annaComment;
 
     @BeforeEach
     void setUp() throws IOException, InterruptedException {
@@ -68,10 +72,12 @@ class ClientCommentTest {
         VideoLight annaVideo = new VideoLight(annaLight, "Anna - video 1", "Anna", Set.of("test", "comm"));
         videoId = annaVideo.getVideoId();
         comment = new Comment(bobLight, videoId, LocalDate.now(), "Super video");
+        annaComment = new Comment(annaLight, videoId, LocalDate.now(), "Merci pour vos retours");
 
         // --- mocks des modules externes ---
         InterfaceCommServerCallsDataServer dataServerMock = mock(InterfaceCommServerCallsDataServer.class);
         annaDataMock = mock(InterfaceCommClientCallsDataClient.class);
+        annaIhmShareMock = mock(InterfaceCommunicationCallsIHMShare.class);
         InterfaceCommClientCallsDataClient bobDataMock = mock(InterfaceCommClientCallsDataClient.class);
         bobIhmShareMock = mock(InterfaceCommunicationCallsIHMShare.class);
 
@@ -91,7 +97,7 @@ class ClientCommentTest {
 
         // --- clients ---
         annaClient = new CommClientController();
-        annaClient.setInterfaceCommIHMShare(mock(InterfaceCommunicationCallsIHMShare.class));
+        annaClient.setInterfaceCommIHMShare(annaIhmShareMock);
         annaClient.setInterfaceCommDataClient(annaDataMock);
 
         bobClient = new CommClientController();
@@ -185,6 +191,46 @@ class ClientCommentTest {
         // the next comment of Bob still arrives
         bobClient.getIhmShareCallsComm().addComment(comment, annaLight);
         verify(annaDataMock, timeout(TIMEOUT_MS)).addComment(any());
+    }
+
+    // --- Anna comments her own video: the owner and the author are the same person ---
+
+    @Test
+    void annaAjouteUnCommentaireSurSaVideo_sesDonneesLeRecoivent() {
+        annaClient.getIhmShareCallsComm().addComment(annaComment, annaLight);
+
+        ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
+        verify(annaDataMock, timeout(TIMEOUT_MS)).addComment(captor.capture());
+        assertEquals(videoId, captor.getValue().getVideoId());
+        assertEquals(annaLight.getUuid(), captor.getValue().getAuthor().getUuid());
+        assertEquals("Merci pour vos retours", captor.getValue().getText());
+    }
+
+    @Test
+    void annaModifieSonCommentaireSurSaVideo_sesDonneesLeRecoivent() {
+        annaClient.getIhmShareCallsComm().editComment(annaComment, annaLight);
+
+        ArgumentCaptor<Comment> captor = ArgumentCaptor.forClass(Comment.class);
+        verify(annaDataMock, timeout(TIMEOUT_MS)).editComment(captor.capture());
+        assertEquals(videoId, captor.getValue().getVideoId());
+        assertEquals(annaLight.getUuid(), captor.getValue().getAuthor().getUuid());
+        assertEquals("Merci pour vos retours", captor.getValue().getText());
+    }
+
+    @Test
+    void annaSupprimeSonCommentaireSurSaVideo_sesDonneesLeRecoivent() {
+        annaClient.getIhmShareCallsComm().deleteComment(annaComment, annaLight);
+
+        verify(annaDataMock, timeout(TIMEOUT_MS)).deleteComment(videoId, annaLight.getUuid());
+    }
+
+    @Test
+    void annaAjouteUnCommentaireSurSaVideo_sesDonneesRefusent_elleRecoitLErreur() {
+        doThrow(new RuntimeException("Impossible d'ajouter le commentaire")).when(annaDataMock).addComment(any());
+
+        annaClient.getIhmShareCallsComm().addComment(annaComment, annaLight);
+
+        verify(annaIhmShareMock, timeout(TIMEOUT_MS)).printError("Impossible d'ajouter le commentaire");
     }
 
     private static int findFreePort() throws IOException {

@@ -124,11 +124,18 @@ public class ClientConnectionsManager {
 
     /**
      * Sends a message to a remote client, if it is known and connected.
-     * @param client the remote client to send the message to
+     * If the message is for the user of this client (the owner of a video who comments or rates it himself),
+     * there is nobody to send it to: it is handled here, as the owner would handle it when receiving it.
+     * @param uuid the UUID of the client to send the message to
      * @param message the message to send
      */
     public void sendToClient(UUID uuid, ClientMessage message) {
-        
+        UUID my_id = clientController.interfaceCommDataClient.askRequesterId();
+        if (my_id != null && my_id.equals(uuid)) {
+            message.handle(clientController);
+            return;
+        }
+
         RemoteClient client = this.getClient(uuid);
         if (client == null || message == null) {
             return;
