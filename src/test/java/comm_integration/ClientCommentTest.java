@@ -13,6 +13,7 @@ import java.io.IOException;
 import java.net.ServerSocket;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
@@ -27,7 +28,10 @@ import common.dataclasses.Comment;
 import common.dataclasses.Index;
 import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
+import common.dataclasses.VideoFormat;
+import common.dataclasses.VideoFull;
 import common.dataclasses.VideoLight;
+import common.exceptions.AccessDeniedException;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
 import common.interfaces.data.InterfaceCommServerCallsDataServer;
@@ -38,6 +42,7 @@ import server.communication.CommServerController;
  * who owns the video, and Anna's Data stores it.
  * Anna can also comment her own video: her message does not go through the network,
  * her client gives it to her own Data.
+ * When Bob asks again for the details of a video, he sees the comment of Anna as it is now.
  */
 class ClientCommentTest {
 
@@ -59,9 +64,10 @@ class ClientCommentTest {
     private UUID videoId;
     private Comment comment;
     private Comment annaComment;
+    private VideoFull annaVideoFull;
 
     @BeforeEach
-    void setUp() throws IOException, InterruptedException {
+    void setUp() throws IOException, InterruptedException, AccessDeniedException {
         int port = findFreePort();
 
         UserFull annaFull = new UserFull("Anna", "pwd", "Anna", null, null);
@@ -71,6 +77,7 @@ class ClientCommentTest {
 
         VideoLight annaVideo = new VideoLight(annaLight, "Anna - video 1", "Anna", Set.of("test", "comm"));
         videoId = annaVideo.getVideoId();
+        annaVideoFull = new VideoFull(annaVideo, "anna.mp4", VideoFormat.mp4, new HashMap<>(), new HashMap<>());
         comment = new Comment(bobLight, videoId, LocalDate.now(), "Super video");
         annaComment = new Comment(annaLight, videoId, LocalDate.now(), "Merci pour vos retours");
 
@@ -86,6 +93,7 @@ class ClientCommentTest {
 
         when(annaDataMock.getMyProfile()).thenReturn(annaFull);
         when(annaDataMock.askRequesterId()).thenReturn(annaLight.getUuid());
+        when(annaDataMock.giveDetailsAccess(any(), any())).thenReturn(annaVideoFull);
         when(bobDataMock.getMyProfile()).thenReturn(bobFull);
         when(bobDataMock.askRequesterId()).thenReturn(bobLight.getUuid());
 
@@ -231,6 +239,36 @@ class ClientCommentTest {
         annaClient.getIhmShareCallsComm().addComment(annaComment, annaLight);
 
         verify(annaIhmShareMock, timeout(TIMEOUT_MS)).printError("Impossible d'ajouter le commentaire");
+    }
+
+    @Test
+    void annaModifieSonCommentaireSurSaVideo_bobLeVoitEnRedemandantLesDetails() {
+        annaVideoFull.addComment(annaComment);
+        bobClient.getDataCallsComm().giveDetailsRequest(bobLight, annaLight, videoId);
+        verify(bobIhmShareMock, timeout(TIMEOUT_MS)).displayVideoDetails(any());
+
+        // Anna edits her comment after Bob has already seen it
+        Comment editedComment = new Comment(annaLight, videoId, LocalDate.now(), "Merci a tous");
+        annaVideoFull.editComment(editedComment);
+        bobClient.getDataCallsComm().giveDetailsRequest(bobLight, annaLight, videoId);
+
+        ArgumentCaptor<VideoFull> captor = ArgumentCaptor.forClass(VideoFull.class);
+        verify(bobIhmShareMock, timeout(TIMEOUT_MS).times(2)).displayVideoDetails(captor.capture());
+        assertEquals(editedComment.getText(), captor.getValue().getComments().get(annaLight.getUuid()).getText());
+    }
+
+    @Test
+    void annaAjouteUnCommentaireSurSaVideo_bobLeVoitEnRedemandantLesDetails() {
+        bobClient.getDataCallsComm().giveDetailsRequest(bobLight, annaLight, videoId);
+        verify(bobIhmShareMock, timeout(TIMEOUT_MS)).displayVideoDetails(any());
+
+        // Anna comments her video after Bob has already seen it
+        annaVideoFull.addComment(annaComment);
+        bobClient.getDataCallsComm().giveDetailsRequest(bobLight, annaLight, videoId);
+
+        ArgumentCaptor<VideoFull> captor = ArgumentCaptor.forClass(VideoFull.class);
+        verify(bobIhmShareMock, timeout(TIMEOUT_MS).times(2)).displayVideoDetails(captor.capture());
+        assertEquals(1, captor.getValue().getComments().size());
     }
 
     private static int findFreePort() throws IOException {

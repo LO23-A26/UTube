@@ -163,6 +163,8 @@ public class RemoteClient implements Serializable {
             return;
         }
         try {
+            // without reset(), an object already sent on this connection is not sent again even if it changed
+            objectOutputStream.reset();
             objectOutputStream.writeObject(message);
             objectOutputStream.flush();
         } catch (IOException ex) {
