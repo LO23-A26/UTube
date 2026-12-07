@@ -43,6 +43,13 @@ public class ProfileSaver {
     static final String user_dir = getAppDataDirectory().toString();
     static final String profile_dir = Path.of(user_dir, "profile").toString();
 
+    Path getUserVideosDirectory(UserFull user) {
+        if (user == null || user.getSharedInfo() == null || user.getSharedInfo().getUuid() == null) {
+            throw new IllegalStateException("Cannot resolve videos directory without a connected user");
+        }
+        return Path.of(profile_dir, user.getSharedInfo().getUuid().toString(), VIDEOS_DIR);
+    }
+
     /**
      * Find the folder where the app stores its data, depending on the operating system:
      * Windows: %USERPROFILE%\AppData\Local\Utube
