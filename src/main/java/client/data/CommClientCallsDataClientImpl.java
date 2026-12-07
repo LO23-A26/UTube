@@ -346,16 +346,27 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             throw new RuntimeException(e);
         }
 
+        UserFull current_user = data_client_core.getUser();
+        Path videos_dir = data_client_core.getProfileSaver().getUserVideosDirectory(current_user);
+
         // Keep original video UUID and owner so downloaded videos remain identifiable across sessions
         VideoLight original_info = deserialized_video.getSharedInfo();
         UUID saved_video_id = original_info != null && original_info.getVideoId() != null
                 ? original_info.getVideoId()
                 : UUID.randomUUID();
-        String output_file_path = Path.of(ProfileSaver.user_dir, saved_video_id + "." + deserialized_video.getVideoFormat()).toString();
+        Path output_path = videos_dir.resolve(saved_video_id + "." + deserialized_video.getVideoFormat());
+        String output_file_path = output_path.toString();
+
+        try {
+            Files.createDirectories(videos_dir);
+            Files.write(output_path, mp4_bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
 
         UserLight video_owner = original_info != null && original_info.getOwner() != null
                 ? original_info.getOwner()
-                : data_client_core.getUser().getSharedInfo();
+                : current_user.getSharedInfo();
         VideoLight saved_video = new VideoLight(
                 saved_video_id,
                 video_owner,
@@ -374,27 +385,8 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         );
 
         // Keep downloaded video out of shared_videos so it is not re-shared on next login
-        UserFull current_user = data_client_core.getUser();
-        if (current_user != null) {
-            current_user.addUploadedVideo(saved_video_id, saved_video_full);
-            data_client_core.getProfileSaver().saveProfile(current_user);
-        }
-
-        // Deserialization and saving of the mp4
-        FileOutputStream fos;
-        try {
-            fos = new FileOutputStream(output_file_path);
-        }
-        catch (FileNotFoundException e){
-            throw new RuntimeException(e);
-        }
-        try {
-            fos.write(mp4_bytes);
-            fos.close();
-        }
-        catch (IOException e){
-            throw new RuntimeException(e);
-        }
+        current_user.addUploadedVideo(saved_video_id, saved_video_full);
+        data_client_core.getProfileSaver().saveProfile(current_user);
 
         return saved_video;
     }
