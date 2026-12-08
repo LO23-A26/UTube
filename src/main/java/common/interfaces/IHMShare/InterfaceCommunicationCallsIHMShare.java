@@ -1,5 +1,7 @@
 package common.interfaces.IHMShare;
 
+import java.util.UUID;
+
 import common.dataclasses.VideoFull;
 
 /**
@@ -20,8 +22,18 @@ public interface InterfaceCommunicationCallsIHMShare {
     /**
     * Information that the download is done
     * @param videoPath (str)
+    * @param videoId (UUID)
     */
-   public void downloadDone(String videoPath);
+   public void downloadDone(String videoPath, UUID videoId);
+
+
+   /**    
+     * Information that the download failed
+     * @param error (String) error sent back by the owner
+     * @param videoId (UUID) ID of the video for which the download failed
+     */
+
+   public void downloadFailed(String error, UUID videoId);
 
     /**
      * Information that the owner refused the download (access denied, error 403):

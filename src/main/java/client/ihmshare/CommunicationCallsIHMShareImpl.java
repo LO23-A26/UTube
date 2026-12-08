@@ -1,5 +1,7 @@
 package client.ihmshare;
 
+import java.util.UUID;
+
 import common.dataclasses.VideoFull;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import javafx.application.Platform;
@@ -44,16 +46,30 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
      * Information that the download is done
      *
      * @param video_path (String) local path of the downloaded video
+     * @param videoId (UUID) ID of the downloaded video
      */
+    @Override 
+    public void downloadDone(String video_path, UUID videoId) {
+        Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path, videoId));
+    }
+
+
+    /**    
+     * Information that the download failed
+     * @param error (String) error sent back by the owner
+     * @param videoId (UUID) ID of the video for which the download failed
+     */
+
     @Override
-    public void downloadDone(String video_path) {
-        Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path));
+    public void downloadFailed(String error, UUID videoId) {
+        Platform.runLater(() -> core.getDownloadVideo().downloadFailed(error, videoId));
     }
 
     /**
      * Information that the owner refused the download (access denied, error 403)
      *
      * @param error (String) error sent back by the owner
+     * @param videoId (UUID) ID of the video for which the download was refused
      */
     @Override
     public void printError(String error) {
