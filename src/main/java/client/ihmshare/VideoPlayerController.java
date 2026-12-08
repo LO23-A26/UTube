@@ -2,7 +2,9 @@ package client.ihmshare;
 
 import common.dataclasses.VideoFormat;
 import common.dataclasses.VideoFull;
+import javafx.application.Platform;
 import javafx.fxml.FXML;
+import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
@@ -10,6 +12,7 @@ import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
 import javafx.util.Duration;
 import javafx.scene.media.Media;
+import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
 
@@ -20,8 +23,8 @@ import java.util.Locale;
 /**
  * Controller of the video player (06).
  * <p>
- * TODO: real playback needs the javafx-media module (MediaPlayer + MediaView in screen_pane),
- * which is not a dependency of the project yet. For now the view checks the file and shows the controls.
+ * Plays the local MP4 file with a MediaPlayer displayed in screen_pane. The player is released
+ * as soon as the screen is left, and playback errors (unsupported codec...) are shown to the user.
  *
  * @author IHM-Share
  * @author Romain Tesseyre
@@ -68,33 +71,92 @@ public class VideoPlayerController extends ShareController {
             showError(error);
         }
         displayProgress(Duration.ZERO, Duration.UNKNOWN);
-        refreshView();
-        // TODO: once javafx-media is a dependency, create the Media, the MediaPlayer and a MediaView in screen_pane,
-        //  then call displayProgress from the listener of the current time of the player
+        disposePlayer();
         if (playable) {
-            if (mediaPlayer != null) {
-                mediaPlayer.stop();
-                mediaPlayer.dispose();
-            }
-            String source = Path.of(video.getFilePath()).toUri().toString();
-            Media media = new Media(source);
+            createPlayer(Path.of(video.getFilePath()).toUri().toString());
+        }
+        refreshView();
+    }
+
+    /**
+     * Create the MediaPlayer and its MediaView in screen_pane, with the play icon on top
+     *
+     * @param source (String) URI of the local video file
+     */
+    private void createPlayer(String source) {
+        Media media;
+        try {
+            media = new Media(source);
             mediaPlayer = new MediaPlayer(media);
+        } catch (MediaException e) {
+            onPlayerError(e);
+            return;
+        }
+        MediaPlayer player = mediaPlayer;
+        media.setOnError(() -> onPlayerError(media.getError()));
+        player.setOnError(() -> onPlayerError(player.getError()));
 
-            MediaView mediaView = new MediaView(mediaPlayer);
-            mediaView.setPreserveRatio(true);
-            mediaView.fitWidthProperty().bind(screen_pane.widthProperty());
-            mediaView.fitHeightProperty().bind(screen_pane.heightProperty());
-            screen_pane.getChildren().setAll(mediaView);
+        MediaView mediaView = new MediaView(player);
+        mediaView.setPreserveRatio(true);
+        // Not managed: the size of screen_pane must not depend on the size of the video,
+        // otherwise binding the fit size to the pane size makes a layout loop (stutter)
+        mediaView.setManaged(false);
+        mediaView.fitWidthProperty().bind(screen_pane.widthProperty());
+        mediaView.fitHeightProperty().bind(screen_pane.heightProperty());
+        // Center the video in the pane (StackPane does not lay out unmanaged nodes)
+        mediaView.layoutXProperty().bind(Bindings.createDoubleBinding(
+                () -> (screen_pane.getWidth() - mediaView.getLayoutBounds().getWidth()) / 2,
+                screen_pane.widthProperty(), mediaView.layoutBoundsProperty()));
+        mediaView.layoutYProperty().bind(Bindings.createDoubleBinding(
+                () -> (screen_pane.getHeight() - mediaView.getLayoutBounds().getHeight()) / 2,
+                screen_pane.heightProperty(), mediaView.layoutBoundsProperty()));
+        screen_pane.getChildren().setAll(mediaView, play_icon);
 
-            mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) ->
-                    displayProgress(newTime, mediaPlayer.getTotalDuration())
-            );
-            mediaPlayer.setOnEndOfMedia(() -> {
+        player.currentTimeProperty().addListener((obs, old_time, new_time) ->
+                displayProgress(new_time, player.getTotalDuration())
+        );
+        player.setOnEndOfMedia(() -> {
+            playing = false;
+            ended = true;
+            player.pause();   // keeps the last frame on screen
+            refreshView();    // button back to "Lecture", play icon visible
+        });
+
+        // Release the player as soon as the screen is left, whatever the way (Retour, side menu...)
+        screen_pane.sceneProperty().addListener((obs, old_scene, new_scene) -> {
+            if (new_scene == null && mediaPlayer == player) {
                 playing = false;
-                ended = true;
-                mediaPlayer.pause();   // keeps the last frame on screen
-                refreshView();         // button back to "Lecture", play icon visible
-            });
+                disposePlayer();
+            }
+        });
+    }
+
+    /**
+     * Error of the Media or the MediaPlayer (unsupported codec, corrupted file...):
+     * the player is released and the user is informed
+     *
+     * @param error (MediaException) error raised by JavaFX Media
+     */
+    private void onPlayerError(MediaException error) {
+        playable = false;
+        playing = false;
+        disposePlayer();
+        refreshView();
+        String details = error != null && error.getMessage() != null ? "\n(" + error.getMessage() + ")" : "";
+        // showAndWait is not allowed during a layout or an animation: show it on the next pulse
+        Platform.runLater(() -> showError("Impossible de lire cette vidéo : format ou codec non supporté "
+                + "(seules les vidéos MP4 H.264/AAC peuvent être lues)." + details));
+    }
+
+    /**
+     * Stop and release the current MediaPlayer, if any
+     */
+    private void disposePlayer() {
+        if (mediaPlayer != null) {
+            MediaPlayer player = mediaPlayer;
+            mediaPlayer = null;
+            player.stop();
+            player.dispose();
         }
     }
 
@@ -117,7 +179,6 @@ public class VideoPlayerController extends ShareController {
             return;
         }
         playing = !playing;
-        // TODO: play() or pause() the MediaPlayer once javafx-media is a dependency
         if (mediaPlayer != null) {
             if (playing) {
                 if (ended) {
@@ -136,12 +197,7 @@ public class VideoPlayerController extends ShareController {
     @FXML
     private void goBack() {
         playing = false;
-        // TODO: stop() then dispose() the MediaPlayer once javafx-media is a dependency
-        if (mediaPlayer != null) {
-            mediaPlayer.stop();
-            mediaPlayer.dispose();
-            mediaPlayer = null;
-        }
+        disposePlayer();
         core.goBack();
     }
 
