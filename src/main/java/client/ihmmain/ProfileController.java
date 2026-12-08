@@ -17,6 +17,7 @@ import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 
 /**
@@ -181,7 +182,7 @@ public class ProfileController extends Controller {
 
         // Data saves then zips the profile: run it off the JavaFX thread so the window does not freeze
         Task<Void> request = new Task<>() {
-            @Override protected Void call() {
+            @Override protected Void call() throws IOException {
                 data.exportProfileData(destination.getAbsolutePath());
                 return null;
             }
