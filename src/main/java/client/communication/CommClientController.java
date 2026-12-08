@@ -17,6 +17,8 @@ import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import common.interfaces.comm.InterfaceDataCallsComm;
 import common.interfaces.comm.InterfaceIHMMainCallsComm;
 import common.interfaces.data.InterfaceCommClientCallsDataClient;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Controller of the communication module on the client side and its entry point
@@ -29,6 +31,12 @@ public class CommClientController {
     private static final System.Logger logger = System.getLogger(CommClientController.class.getName());
 
     public final ClientConnectionsManager client_connections_manager; // the other clients, available for a direct connection
+    // downloads asked to the other clients and not finished
+    private final Map<UUID, UUID> pending_downloads = new ConcurrentHashMap<>();
+
+    // errors given to IHM Share when a download fails
+    private static final String OWNER_UNREACHABLE = "Le propriétaire de la vidéo est injoignable.";
+    private static final String OWNER_DISCONNECTED = "Le propriétaire de la vidéo s'est déconnecté.";
     private ClientListeningService client_listening_service;
     public ServerConnection server_connection;
 
@@ -148,16 +156,73 @@ public class CommClientController {
     }
 
     /**
-     * Requests a video download from another client :
-     *  - opens the connection with the client
-     *  - sends the request to the client
-     * @param video_id id of the video to download
-     * @param client_id id of the client of the owner of the video
+     * Requests a video download from another client: opens the connection with the client of the owner,
+     * then sends it the request
+     *
+     * @param video_id  the video to download
+     * @param client_id the client of the owner of the video
      */
     public void requestVideoDownloadFromClient(UUID video_id, UUID client_id) {
-        client_connections_manager.openConnectionToClient(client_id);
+        pending_downloads.put(video_id, client_id);
+        try {
+            client_connections_manager.openConnectionToClient(client_id);
+        } catch (IllegalArgumentException ex) {
+            logger.log(ERROR, "Cannot download a video from an unknown client", ex);
+        }
+        if (!client_connections_manager.isConnectedTo(client_id)) {
+            downloadFailed(video_id, OWNER_UNREACHABLE);
+            return;
+        }
         UUID requester_id = interface_comm_data_client.askRequesterId();
         client_connections_manager.sendToClient(client_id, new DownloadVideoRequestMessage(video_id, requester_id));
+    }
+
+    /**
+     * @param video_id the UUID of the video
+     * @return true if the download of this video was asked and is not finished yet
+     */
+    public boolean isDownloadInProgress(UUID video_id) {
+        return pending_downloads.containsKey(video_id);
+    }
+
+    /**
+     * Ends a download that succeeded and tells IHM Share where the video was saved
+     *
+     * @param video_id   the UUID of the downloaded video
+     * @param video_path the path of the saved file
+     */
+    public void downloadSucceeded(UUID video_id, String video_path) {
+        if (pending_downloads.remove(video_id) == null) {
+            return;
+        }
+        interface_comm_ihm_share.downloadDone(video_path, video_id);
+    }
+
+    /**
+     * Ends a download that failed and tells IHM Share
+     *
+     * @param video_id the UUID of the video
+     * @param error    the description of the error, displayed to the user
+     */
+    public void downloadFailed(UUID video_id, String error) {
+        if (pending_downloads.remove(video_id) == null) {
+            return;
+        }
+        logger.log(INFO, "Download of video {0} failed: {1}", video_id, error);
+        interface_comm_ihm_share.downloadFailed(error, video_id);
+    }
+
+    /**
+     * Makes all the downloads in progress from a user fail when this user disconnects
+     *
+     * @param owner_id the UUID of the user who disconnected
+     */
+    public void failDownloadsFrom(UUID owner_id) {
+        for (Map.Entry<UUID, UUID> download : pending_downloads.entrySet()) {
+            if (download.getValue().equals(owner_id)) {
+                downloadFailed(download.getKey(), OWNER_DISCONNECTED);
+            }
+        }
     }
 
     /**

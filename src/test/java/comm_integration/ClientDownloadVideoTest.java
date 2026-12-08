@@ -152,23 +152,49 @@ class ClientDownloadVideoTest {
         verify(bob_data_mock, timeout(TIMEOUT_MS)).saveVideo(bytes_captor.capture());
         assertArrayEquals(video_bytes, bytes_captor.getValue());
 
-        // Bob's IHM Share uses the video path
-        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadDone(DOWNLOADED_VIDEO_PATH);
+        // Bob's IHM Share is told where the video was saved and which video it is
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadDone(DOWNLOADED_VIDEO_PATH, anna_video.getVideoId());
     }
 
     /**
-     * If Anna's can't find the video, nothing is sent back: Bob saves nothing.
+     * If Anna can't give the video, Bob saves nothing and his IHM Share is told that the download failed
      */
     @Test
-    @DisplayName("If the owner cannot give the video, Bob saves nothing")
+    @DisplayName("If the owner cannot give the video, Bob saves nothing and IHM Share is told of the failure")
     void ownerCannotGiveTheVideo() {
         when(anna_data_mock.askVideo(any(), any())).thenThrow(new RuntimeException("Video not found"));
 
         bob_client.getIhmShareCallsComm().askVideo(anna_video.getVideoId(), anna_light.getUuid());
 
         verify(anna_data_mock, timeout(TIMEOUT_MS)).askVideo(eq(anna_video.getVideoId()), eq(bob_light.getUuid()));
-        verify(bob_data_mock, after(1000).never()).saveVideo(any());
-        verify(bob_ihm_share_mock, never()).downloadDone(any());
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(any(), eq(anna_video.getVideoId()));
+        verify(bob_data_mock, never()).saveVideo(any());
+        verify(bob_ihm_share_mock, never()).downloadDone(any(), any());
+    }
+
+    /**
+     * Anna disconnects while Bob is downloading her video: the download fails, and the video is ignored
+     */
+    @Test
+    @DisplayName("If the owner disconnects during the download, the download fails and a late answer is ignored")
+    void ownerDisconnectsDuringTheDownload() {
+        // Anna's Data takes 2 seconds to give the video: Anna disconnects in the meantime
+        when(anna_data_mock.askVideo(any(), any())).thenAnswer(invocation -> {
+            Thread.sleep(2000);
+            return new byte[] {1, 2, 3, 4};
+        });
+
+        bob_client.getIhmShareCallsComm().askVideo(anna_video.getVideoId(), anna_light.getUuid());
+        verify(anna_data_mock, timeout(TIMEOUT_MS)).askVideo(any(), any());
+
+        anna_client.server_connection.disconnect();
+
+        // Bob's IHM Share is told that the download failed
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(any(), eq(anna_video.getVideoId()));
+
+        // the video sent late by Anna's client is ignored
+        verify(bob_data_mock, after(3000).never()).saveVideo(any());
+        verify(bob_ihm_share_mock, never()).downloadDone(any(), any());
     }
 
     /**

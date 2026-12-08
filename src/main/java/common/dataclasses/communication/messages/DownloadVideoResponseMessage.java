@@ -8,6 +8,7 @@ import common.dataclasses.VideoLight;
 import common.dataclasses.communication.ClientMessage;
 import common.dataclasses.VideoFull;
 import common.dataclasses.UserFull;
+import java.util.UUID;
 
 /**
  * Message sent by the client of the owner of a video to the client that asked to download it
@@ -19,23 +20,36 @@ import common.dataclasses.UserFull;
 public class DownloadVideoResponseMessage implements ClientMessage {
     private static final System.Logger logger = System.getLogger(DownloadVideoResponseMessage.class.getName());
 
+    // error given to IHM Share when the received video cannot be saved
+    private static final String SAVE_ERROR = "La vidéo n'a pas pu être enregistrée.";
+
+    private final UUID video_id;
     private final byte[] video_bytes;
 
     /**
+     * @param video_id    the UUID of the requested video
      * @param video_bytes the video file and its data, as returned by Data in askVideo()
      */
-    public DownloadVideoResponseMessage(byte[] video_bytes) {
+    public DownloadVideoResponseMessage(UUID video_id, byte[] video_bytes) {
+        this.video_id = video_id;
         this.video_bytes = video_bytes;
     }
 
     /**
-     * Handles the answer on the requester's side.
+     * Handles the answer on the requester's side: gives the video to Data to save it,
+     * then tells IHM Share whether the download succeeded or failed
+     *
      * @param controller the client controller
      */
     @Override
     public void handle(CommClientController controller) {
+        if (!controller.isDownloadInProgress(video_id)) {
+            logger.log(INFO, "Ignored a video received for a download that is not in progress: {0}", video_id);
+            return;
+        }
         if (video_bytes == null || video_bytes.length == 0) {
             logger.log(ERROR, "Received an empty video");
+            controller.downloadFailed(video_id, SAVE_ERROR);
             return;
         }
 
@@ -44,11 +58,12 @@ public class DownloadVideoResponseMessage implements ClientMessage {
             saved_video_light = controller.interface_comm_data_client.saveVideo(video_bytes);
         } catch (RuntimeException ex) {
             logger.log(ERROR, "Could not save the downloaded video", ex);
+            controller.downloadFailed(video_id, SAVE_ERROR);
             return;
         }
         logger.log(INFO, "Video downloaded and saved: {0}", saved_video_light);
 
-        // data does not return the path of the saved file (it returns a VideoLight) : have to find it in the videos map of the local user
+        // Data does not return the path of the saved file (it returns a VideoLight): it is found in the videos of the local user
         UserFull my_profile = controller.interface_comm_data_client.getMyProfile();
         VideoFull saved_video_full = null;
         if (saved_video_light != null && my_profile != null && my_profile.getUploadedVideos() != null) {
@@ -56,8 +71,9 @@ public class DownloadVideoResponseMessage implements ClientMessage {
         }
         if (saved_video_full == null) {
             logger.log(ERROR, "Could not find the downloaded video in the local profile");
+            controller.downloadFailed(video_id, SAVE_ERROR);
             return;
         }
-        controller.interface_comm_ihm_share.downloadDone(saved_video_full.getFilePath());
+        controller.downloadSucceeded(video_id, saved_video_full.getFilePath());
     }
 }
