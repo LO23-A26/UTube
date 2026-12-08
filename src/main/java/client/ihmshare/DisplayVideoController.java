@@ -117,10 +117,6 @@ public class DisplayVideoController extends ShareController {
                 data.sendDetailsRequest(video.getVideoId());
             }
         }
-        if (video_full == null) {
-            // downloaded during the session but not known by Data (yet)
-            video_full = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        }
         initMyReview();
         refreshView();
     }
@@ -137,8 +133,9 @@ public class DisplayVideoController extends ShareController {
         }
         // The file path sent by the owner is a path on the owner's machine: it must never be used
         // here, otherwise the video looks downloaded (and playable) without being downloaded
-        // (e.g. two clients on the same computer). Only the local copy, if any, is kept.
-        VideoFull downloaded = core.getDownloadVideo().getDownloaded(video.getVideoId());
+        // (e.g. two clients on the same computer). Only the local copy stored by Data, if any, is kept.
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        VideoFull downloaded = data == null ? null : data.getVideo(video);
         video_details.setFilePath(downloaded != null ? downloaded.getFilePath() : null);
         video_full = video_details;
         initMyReview();

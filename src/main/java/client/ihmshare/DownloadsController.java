@@ -8,7 +8,6 @@ import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
 
-import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
@@ -33,18 +32,16 @@ public class DownloadsController extends ShareController {
         if (core == null) {
             return;
         }
-        // TODO: InterfaceIhmShareCallsDataClient has no method to list the downloaded videos yet:
-        // only the videos downloaded during the session are displayed
-        List<VideoLight> videos = core.getDownloadVideo().getDownloadedVideos();
+        // The downloaded videos are stored in the profile by Data
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        List<VideoLight> videos = data == null ? List.of() : data.getDownloadedVideos();
         videos_box.getChildren().clear();
         for (VideoLight video : videos) {
             Button share_button = new Button("Re-partager");
             share_button.setOnAction(event -> shareAgain(video));
-            Button delete_button = new Button("Supprimer");
-            delete_button.setOnAction(event -> deleteVideo(video));
             String uploader = video.getOwner() != null ? video.getOwner().getPseudo() : "";
             videos_box.getChildren().add(videoRow(video.getTitle(), uploader,
-                    () -> core.openVideo(video), share_button, delete_button));
+                    () -> core.openVideo(video), share_button));
         }
         empty_label.setVisible(videos.isEmpty());
         empty_label.setManaged(videos.isEmpty());
