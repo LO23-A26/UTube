@@ -349,16 +349,33 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             throw new RuntimeException(e);
         }
 
-        // New path for the mp4
-        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getVideoId() + "." + deserialized_video.getVideoFormat()).toString();
+        UserFull current_user = data_client_core.getUser();
+        Path videos_dir = data_client_core.getProfileSaver().getUserVideosDirectory(current_user);
 
-        // Creation of the corresponding VideoLight object with new UUID and new owner
+        // Keep original video UUID and owner so downloaded videos remain identifiable across sessions
+        VideoLight original_info = deserialized_video.getSharedInfo();
+        UUID saved_video_id = original_info != null && original_info.getVideoId() != null
+                ? original_info.getVideoId()
+                : UUID.randomUUID();
+        Path output_path = videos_dir.resolve(saved_video_id + "." + deserialized_video.getVideoFormat());
+        String output_file_path = output_path.toString();
+
+        try {
+            Files.createDirectories(videos_dir);
+            Files.write(output_path, mp4_bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        UserLight video_owner = original_info != null && original_info.getOwner() != null
+                ? original_info.getOwner()
+                : current_user.getSharedInfo();
         VideoLight saved_video = new VideoLight(
-                UUID.randomUUID(),
-                data_client_core.getUser().getSharedInfo(),
-                deserialized_video.getSharedInfo().getTitle(),
-                deserialized_video.getSharedInfo().getCreator(),
-                deserialized_video.getSharedInfo().getTags()
+                saved_video_id,
+                video_owner,
+                original_info != null ? original_info.getTitle() : null,
+                original_info != null ? original_info.getCreator() : null,
+                original_info != null ? original_info.getTags() : null
         );
 
         // Creation of new VideoFull object from deserialized one and VideoLight new object
@@ -370,23 +387,9 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
                 deserialized_video.getComments()
         );
 
-        data_client_core.saveLocally(saved_video_full);
-
-        // Deserialization and saving of the mp4
-        FileOutputStream fos;
-        try {
-            fos = new FileOutputStream(output_file_path);
-        }
-        catch (FileNotFoundException e){
-            throw new RuntimeException(e);
-        }
-        try {
-            fos.write(mp4_bytes);
-            fos.close();
-        }
-        catch (IOException e){
-            throw new RuntimeException(e);
-        }
+        // Keep downloaded video out of shared_videos so it is not re-shared on next login
+        current_user.addUploadedVideo(saved_video_id, saved_video_full);
+        data_client_core.getProfileSaver().saveProfile(current_user);
 
         return saved_video;
     }

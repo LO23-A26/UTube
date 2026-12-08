@@ -470,13 +470,13 @@ public class DataClientCore {
                 }
             }
 
-            // Check creator filter
+            // Check creator filter (matches creator field or owner pseudo)
             if (search_creator != null) {
-                if (video.getCreator() == null) {
-                    continue;
-                }
                 String normalized_creator = normalizeText(video.getCreator());
-                if (!normalized_creator.contains(search_creator)) {
+                String normalized_owner = video.getOwner() != null ? normalizeText(video.getOwner().getPseudo()) : null;
+                boolean creator_matches = normalized_creator != null && normalized_creator.contains(search_creator);
+                boolean owner_matches = normalized_owner != null && normalized_owner.contains(search_creator);
+                if (!creator_matches && !owner_matches) {
                     continue;
                 }
             }

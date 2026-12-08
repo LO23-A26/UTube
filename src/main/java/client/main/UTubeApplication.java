@@ -37,6 +37,7 @@ public class UTubeApplication extends Application {
 
         viewManager.setIData(dataClientCore.getImplInterfaceForICM());
         viewManager.setIComm(commClientController.getIhmMainCallsComm());
+        commClientController.setInterfaceCommIHMMain(viewManager.getInterfaceForComm());
 
         // Build the IHM-Share module and plug it to the other modules
         IHMShareCore ihmShareCore = new IHMShareCore();

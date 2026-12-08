@@ -37,6 +37,8 @@ public class IHMMainManager {
     public static final String HOME_VIEW = "/client/ihmmain/home-view.fxml";
     public static final String PROFILE_VIEW = "/client/ihmmain/profile-view.fxml";
     public static final String CREATE_PROFILE_VIEW = "/client/ihmmain/create-profile-view.fxml";
+    /** Path of the user detail screen displayed in the main view. */
+    public static final String USER_DETAIL_VIEW = "/client/ihmmain/user-detail-view.fxml";
     public static final String STYLESHEET = "/assets/styles/utube.css";
 
 
@@ -61,6 +63,9 @@ public class IHMMainManager {
     private final Map<UUID, UserLight> displayed_users = new LinkedHashMap<>();
     private final Map<UUID, VideoLight> displayed_videos = new LinkedHashMap<>();
     private Alert remote_profile_dialog;
+    private SearchQuery current_search;
+    /** Last screen loaded by showContent(); IHM-Share may have replaced it in the content area since. */
+    private LoadedView content_view;
 
     public InterfaceDataCallsIHMMain getInterfaceForData() { return data_notifications; }
     public InterfaceCommCallsIHMMain getInterfaceForComm() { return comm_notifications; }
@@ -69,6 +74,19 @@ public class IHMMainManager {
 
     List<VideoLight> getDisplayedVideos() { return List.copyOf(displayed_videos.values()); }
 
+    void searchVideos(String raw) {
+        SearchQuery query = SearchQuery.parse(raw);
+        current_search = query.isEmpty() ? null : query;
+        showContent(HOME_VIEW);
+        refreshVideos();
+    }
+
+    void clearSearch(){
+        if (current_search != null) {
+            current_search = null;
+            refreshVideos();
+        }
+    }
     void addUsers(Collection<UserLight> users) {
         for (UserLight user : users) {
             if (user != null && user.getUuid() != null) displayed_users.put(user.getUuid(), user);
@@ -111,11 +129,27 @@ public class IHMMainManager {
 
     private void refreshVideos() {
         HomeController home = getController(HomeController.class);
-        if (main_controller != null && home != null) home.refreshView();
+        // A hidden home screen is reloaded with the right content when it is displayed again
+        if (home != null && isDisplayedContent(home)) {
+            if (current_search == null) home.displayVideos(getDisplayedVideos());
+            else home.displayResults(runSearch(current_search),current_search);
+        }
+    }
+
+    private List<VideoLight> runSearch(SearchQuery q){
+        if (data_calls==null) return List.of();
+        List<VideoLight> results = data_calls.searchSharedVideos(q.text(),q.author(),q.tags());
+        return results == null? List.of() : List.copyOf(results);
     }
 
     /** Displays only the received profile fields, never credentials or local collections. */
     void displayRemoteProfile(UserFull profile) {
+        // The user detail view waiting for this profile shows it instead of the dialog
+        UserDetailController user_detail = getController(UserDetailController.class);
+        if (user_detail != null && isDisplayedContent(user_detail) && user_detail.isWaitingForProfile(profile)) {
+            user_detail.displayProfile(profile);
+            return;
+        }
         if (remote_profile_dialog == null) {
             remote_profile_dialog = new Alert(Alert.AlertType.INFORMATION);
             remote_profile_dialog.setTitle("Profil utilisateur");
@@ -171,7 +205,6 @@ public class IHMMainManager {
         stage.setTitle("UTube");
         stage.setScene(primary_scene);
         stage.show();
-        view.controller().refreshView();
     }
 
     /** Replaces the displayed screen with the one given by {@code fxmlPath}. */
@@ -181,10 +214,10 @@ public class IHMMainManager {
         if (view.controller() instanceof LoginController) {
             displayed_users.clear();
             displayed_videos.clear();
+            current_search=null;
             if (remote_profile_dialog != null) remote_profile_dialog.close();
         }
         main_controller = view.controller() instanceof MainController main ? main : null;
-        view.controller().refreshView();
     }
 
     /**
@@ -198,7 +231,29 @@ public class IHMMainManager {
         }
         LoadedView view = loadView(fxml_path);
         main_controller.setContent(view.root());
-        view.controller().refreshView();
+        content_view = view;
+    }
+
+    /**
+     * Checks whether a controller's screen is the one shown in the content area: the controllers map
+     * keeps the last loaded controller of each type even after its screen was replaced.
+     *
+     * @param controller the controller of a content screen
+     * @return true if its screen is displayed
+     */
+    private boolean isDisplayedContent(Controller controller) {
+        return main_controller != null && content_view != null && content_view.controller() == controller
+                && main_controller.isContent(content_view.root());
+    }
+
+    /**
+     * Opens the user detail screen in the waiting state for the selected user.
+     *
+     * @param user the selected user
+     */
+    public void showUserDetail(UserLight user) {
+        showContent(USER_DETAIL_VIEW);
+        getController(UserDetailController.class).displayLoading(user);
     }
 
     /** Gives access to the already created controller of a screen, to communicate between screens. */
@@ -206,7 +261,7 @@ public class IHMMainManager {
         return type.cast(controllers.get(type)); //cast checked at runtime by Class.cast, no unchecked warning
     }
 
-    /** Loaded view and its controller, to call refreshView() without depending on a shared field. */
+    /** Loaded view and its controller, returned together by loadView(). */
     private record LoadedView(Parent root, Controller controller) {
     }
 

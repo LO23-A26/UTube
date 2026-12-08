@@ -1,5 +1,8 @@
 package client.ihmmain;
 
+import java.util.List;
+import java.util.Set;
+
 import common.dataclasses.VideoLight;
 import javafx.fxml.FXML;
 import javafx.geometry.Pos;
@@ -12,9 +15,6 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.TilePane;
 import javafx.scene.layout.VBox;
 
-import java.util.List;
-import java.util.Set;
-
 /**
  * Controller of the home screen (mockup 04): videos available for download,
  * displayed in the content area of the main view.
@@ -25,16 +25,30 @@ public class HomeController extends Controller {
     private TilePane videos_container;
     @FXML
     private Label empty_label;
+    @FXML 
+    private Label no_results_label;
 
-    @Override
-    public void refreshView() {
+    /**
+     * Called by the FXMLLoader once the view is loaded: displays the full catalog.
+     * Does not go through viewManager.refreshVideos(): this controller is not registered
+     * in the manager yet, so the manager would refresh the previous HomeController.
+     * An active search is applied by searchVideos() right after showContent().
+     */
+    @FXML
+    private void initialize() {
         displayVideos(viewManager.getDisplayedVideos());
     }
 
-    /** Replaces the displayed cards with the cards of the given videos. */
-    private void displayVideos(List<VideoLight> videos) {
+    /** Replaces the displayed cards with the cards of the given videos (full catalog, no search). */
+    void displayVideos(List<VideoLight> videos) {
+        displayResults(videos, null);
+    }
+
+    void displayResults(List<VideoLight> videos, SearchQuery query){
         videos_container.getChildren().setAll(videos.stream().map(this::createVideoCard).toList());
-        empty_label.setVisible(videos.isEmpty());
+        boolean searching = query != null;
+        empty_label.setVisible(!searching && videos.isEmpty());
+        no_results_label.setVisible(searching && videos.isEmpty());
     }
 
     /**

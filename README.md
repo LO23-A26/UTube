@@ -15,11 +15,15 @@ Prérequis : JDK 21 et Maven.
    ```
    mvn javafx:run@server
    ```
+   Le port est `9000` par défaut. Pour en choisir un autre (entre 1 et 65535) :
+   ```
+   mvn javafx:run@server -Djavafx.args="9100"
+   ```
 3. Démarrer le client dans un deuxième terminal :
    ```
    mvn javafx:run
    ```
-4. Sur l'écran de connexion, renseigner l'IP du serveur (`127.0.0.1` en local) et le port `9000`.
+4. Sur l'écran de connexion, renseigner l'IP du serveur (`127.0.0.1` en local) et le port choisi (`9000` par défaut).
 
 Le serveur doit être lancé avant que le client tente de se connecter.
 

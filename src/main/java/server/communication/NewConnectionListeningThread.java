@@ -19,40 +19,48 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.Semaphore;
 
+/**
+ * Thread of the server that accepts the connections of the clients.
+ * Each new connection is handled in its own virtual thread
+ *
+ * @author tean Communication
+ * @version 1.0
+ */
 public class NewConnectionListeningThread extends Thread {
 
     public int port = 9000;
     private static final System.Logger logger = System.getLogger(NewConnectionListeningThread.class.getName());
 
-    private final ConnectionsManager connectionsManager;
-    private final CommServerController serverController;
-    private Semaphore connectionLimit;
+    private final ConnectionsManager connections_manager;
+    private final CommServerController server_controller;
+    private final Semaphore connection_limit;
 
     private static final int BACKLOG = 1024;
     private static final int MAX_CONNECTIONS = 10_000;
     private static final int READ_TIMEOUT_MS = (int) Duration.ofSeconds(30).toMillis();
 
     /**
-     * Constructor
+     * @param connections_manager the manager of the connected clients
+     * @param server_controller   the server controller used to handle the messages of the clients
      */
-    public NewConnectionListeningThread(ConnectionsManager connectionsManager, CommServerController serverController) {
-        this.connectionsManager = connectionsManager;
-        this.serverController = serverController;
-        this.connectionLimit = new Semaphore(MAX_CONNECTIONS);
+    public NewConnectionListeningThread(ConnectionsManager connections_manager, CommServerController server_controller) {
+        this.connections_manager = connections_manager;
+        this.server_controller = server_controller;
+        this.connection_limit = new Semaphore(MAX_CONNECTIONS);
     }
 
     @Override
     public void run() {
 
-        try (ServerSocket serverSocket = new ServerSocket()) {
-            serverSocket.setReuseAddress(true);
-            serverSocket.bind(new InetSocketAddress(port), BACKLOG);
+        try (ServerSocket server_socket = new ServerSocket()) {
+            server_socket.setReuseAddress(true);
+            server_socket.bind(new InetSocketAddress(port), BACKLOG);
 
             try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-                logger.log(INFO, "Listening on {0}", serverSocket.getLocalSocketAddress());
+                logger.log(INFO, "Listening on {0}", server_socket.getLocalSocketAddress());
 
                 while (true) {
-                    Socket socket = serverSocket.accept();
+                    Socket socket = server_socket.accept();
                     createAndStartConnectionThread(socket, executor);
                 }
             }
@@ -68,7 +76,7 @@ public class NewConnectionListeningThread extends Thread {
     }
 
     private void createAndStartConnectionThread(Socket socket, ExecutorService executor) {
-        if (!connectionLimit.tryAcquire()) {
+        if (!connection_limit.tryAcquire()) {
             reject(socket);
             return;
         }
@@ -79,19 +87,21 @@ public class NewConnectionListeningThread extends Thread {
                 try {
                     handleNewConnection(socket);
                 } finally {
-                    connectionLimit.release();
+                    connection_limit.release();
                 }
             });
         } catch (IOException | RejectedExecutionException startupFailure) {
             logger.log(ERROR, "Unable to start or schedule a client connection", startupFailure);
-            connectionLimit.release();
+            connection_limit.release();
             closeQuietly(socket);
         }
     }
 
     /**
-     * Recieves the first message (the UUID of the client) and starts the
-     * handeling loop for this client
+     * Receives the first message (the UUID of the client) and starts the
+     * handling loop for this client
+     *
+     * @param socket the socket of the new connection
      */
     @SuppressWarnings("ConvertToTryWithResources")
     private void handleNewConnection(Socket socket) {
@@ -128,13 +138,13 @@ public class NewConnectionListeningThread extends Thread {
 
         // Création du ActiveClient avec son UUID
         // et les flux déjà initialisés
-        var client = new ActiveClient(socket, uuid, reader, writer, serverController);
-        connectionsManager.connectNewClient(client);
+        var client = new ActiveClient(socket, uuid, reader, writer, server_controller);
+        connections_manager.connectNewClient(client);
 
         try { // Ici on lance la boucle de handle
             client.readLoop(); // blocks until the client leaves 
         } finally {
-            serverController.handleClientDisconnected(client);
+            server_controller.handleClientDisconnected(client);
         }
 
     }

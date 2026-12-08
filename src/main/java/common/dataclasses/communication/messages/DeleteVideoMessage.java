@@ -7,16 +7,19 @@ import server.communication.ActiveClient;
 import server.communication.CommServerController;
 
 /**
- * Client-to-server message sent when a user deletes one of their shared videos.
- * The server updates the data server, then notifies the other clients.
+ * Client-to-server message sent when a user deletes one of their shared videos
+ * The server updates the data server, then notifies the other clients
+ *
+ * @author Valentine Richard
+ * @version 1.0
  */
 public class DeleteVideoMessage implements ServerMessage {
-    private final UUID videoId;
+    private final UUID video_id;
     /**
-     * @param videoId the UUID of the video to delete.
+     * @param video_id the UUID of the video to delete.
      */
-    public DeleteVideoMessage(UUID videoId) {
-        this.videoId = videoId;
+    public DeleteVideoMessage(UUID video_id) {
+        this.video_id = video_id;
     }
     /**
      * Removes the video from the index on the data server, then broadcasts the deletion to every other client.
@@ -26,7 +29,7 @@ public class DeleteVideoMessage implements ServerMessage {
      */
     @Override
     public void handle(CommServerController controller, ActiveClient sender) {
-        controller.interfaceCommServerCallsDataServer.deleteIndex(videoId);
-        controller.broadcastVideoDeleted(sender, videoId);
+        controller.interface_comm_server_calls_data_server.deleteIndex(video_id);
+        controller.broadcastVideoDeleted(sender, video_id);
     }
 }

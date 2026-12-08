@@ -28,10 +28,8 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
         this.data_client_core = data_client_core;
     }
 
-
-
     @Override
-    public UserFull getUser(){
+    public UserFull getUser() {
         return data_client_core.getUser();
     }
 
@@ -45,7 +43,7 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
         data_client_core.getProfileSaver().exportProfile(destination_path, data_client_core.getUser());
     }
 
-/**
+    /**
      * Imports profile data from a specified path.
      *
      * @param source_path The string path from where data should be imported.
@@ -62,7 +60,7 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * @param profile The Data Transfer Object for the user.
      */
     @Override
-    public void saveLocalProfile(UserFull profile){
+    public void saveLocalProfile(UserFull profile) {
         data_client_core.getProfileSaver().saveProfile(profile);
     }
 
@@ -72,7 +70,7 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * @param profile The Data Transfer Object for the user.
      */
     @Override
-    public void updateLocalProfile(UserFull profile){
+    public void updateLocalProfile(UserFull profile) {
         data_client_core.getProfileSaver().saveProfile(profile);
     }
 
@@ -82,15 +80,16 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * @param video_id The UUID of the video to delete.
      */
     @Override
-    public void deleteLocalVideo(UUID video_id) { }
+    public void deleteLocalVideo(UUID video_id) {
+    }
 
     /**
      * Requests a connection for a user.
      *
-     * @param pseudo The user's pseudo.
-     * @param password     The user's password.
-     * @param ip_address   The IP address for the connection.
-     * @param port         The port number.
+     * @param pseudo     The user's pseudo.
+     * @param password   The user's password.
+     * @param ip_address The IP address for the connection.
+     * @param port       The port number.
      */
     @Override
     public boolean requestConnection(String pseudo, String password, String ip_address, int port) {
@@ -113,7 +112,10 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
                     video_list.addAll(u.getSharedVideos());
                 }
                 data_client_core.setUser(u);
+                data_client_core.getConnectedUser().clear();
+                data_client_core.getListVideo().clear();
                 data_client_core.getListVideo().addAll(video_list);
+                break;
             }
         }
         if (found) {
@@ -175,7 +177,6 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
         return data_client_core.getIndexLocal();
     }
 
-
     /**
      * Gets all contacts within a specific contact list.
      *
@@ -229,8 +230,10 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      */
     @Override
     public void requestRemoteProfile(UserLight owner_profile, UserLight requester_profile) {
-        // TODO: call InterfaceDataCallsComm.requestFetchRemoteProfile once added by Comm
-        DataClientCore.getLogger().log(System.Logger.Level.INFO, "requestRemoteProfile: Comm interface not ready yet");
+        if (owner_profile == null || data_client_core.getInterfaceFromComm() == null) {
+            return;
+        }
+        data_client_core.getInterfaceFromComm().requestFetchRemoteProfile(owner_profile);
     }
 
     /**
@@ -250,4 +253,3 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
     }
 
 }
-

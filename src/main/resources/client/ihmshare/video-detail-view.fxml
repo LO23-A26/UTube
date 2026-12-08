@@ -34,7 +34,7 @@
             <Label fx:id="info_label" styleClass="text-secondary" wrapText="true"/>
 
             <HBox spacing="8" alignment="CENTER_LEFT">
-                <Label styleClass="avatar" minWidth="34" minHeight="34" prefWidth="34" prefHeight="34"/>
+                <Label fx:id="owner_avatar" styleClass="avatar" minWidth="34" minHeight="34" prefWidth="34" prefHeight="34"/>
                 <Label text="Partagée par" styleClass="text-secondary"/>
                 <Hyperlink fx:id="owner_link" styleClass="strong"/>
             </HBox>
