@@ -57,7 +57,7 @@ public class ConnectionRequestMessage implements ServerMessage {
             logger.log(ERROR, "Invalid IP address for the new user", ex);
         }
 
-        Index index = controller.interfaceCommServerCallsDataServer.registerUserAndGetIndexStructure(new_user, new_user_videos);
+        Index index = controller.interface_comm_server_calls_data_server.registerUserAndGetIndexStructure(new_user, new_user_videos);
         // send the index (and the address of the other clients) to the new user
         controller.sendFullIndex(sender, index);
         // send the new infos to all
