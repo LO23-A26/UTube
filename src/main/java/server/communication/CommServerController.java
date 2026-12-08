@@ -23,16 +23,19 @@ import server.communication.implementations.DataServerCallsCommServer;
  * 1. Create an instance of CommServerController, the constructor requires no interface
  * 2. Set the external interface with setInterfaceCommServerCallsDataServer()
  * 3. Call start()
+ *
+ * @author team Communiacation
+ * @version 1.0
  */
 public class CommServerController {
-    private final ConnectionsManager connectionsManager;
-    private final NewConnectionListeningThread newConnectionListeningThread;
+    private final ConnectionsManager connections_manager;
+    private final NewConnectionListeningThread new_connection_listening_thread;
 
     // External interface, called by this controller
-    public InterfaceCommServerCallsDataServer interfaceCommServerCallsDataServer; // public: the messages call it through the controller
+    public InterfaceCommServerCallsDataServer interface_comm_server_calls_data_server; // public: the messages call it through the controller
 
     // Exposed interface, called by the Data server
-    private final DataServerCallsCommServer dataServerCallsCommServer;
+    private final DataServerCallsCommServer data_server_calls_comm_server;
 
     /**
      * Constructor for the CommServerController class.
@@ -40,47 +43,53 @@ public class CommServerController {
      */
     public CommServerController() {
         // sets the external interface to null, it must be set later
-        this.interfaceCommServerCallsDataServer = null;
+        this.interface_comm_server_calls_data_server = null;
 
-        this.connectionsManager = new ConnectionsManager();
-        this.newConnectionListeningThread = new NewConnectionListeningThread(connectionsManager, this);
+        this.connections_manager = new ConnectionsManager();
+        this.new_connection_listening_thread = new NewConnectionListeningThread(connections_manager, this);
 
         // Properly initialize the exposed interface, passing this controller
-        this.dataServerCallsCommServer = new DataServerCallsCommServer(this);
+        this.data_server_calls_comm_server = new DataServerCallsCommServer(this);
     }
 
-    // Setter for the external interface, must be called before start()
-    public void setInterfaceCommServerCallsDataServer(InterfaceCommServerCallsDataServer interfaceCommServerCallsDataServer) {
-        this.interfaceCommServerCallsDataServer = interfaceCommServerCallsDataServer;
+    /**
+     * Sets the external interface, used to call the Data module of the server.
+     * It must be called before {@link #start(int)}.
+     *
+     * @param interface_comm_server_calls_data_server the interface implementation to use
+     */
+    public void setInterfaceCommServerCallsDataServer(InterfaceCommServerCallsDataServer interface_comm_server_calls_data_server) {
+        this.interface_comm_server_calls_data_server = interface_comm_server_calls_data_server;
     }
 
-    // Getter for the exposed interface
+    /**
+     * @return the interface that the Data module of the server calls
+     */
     public InterfaceDataServerCallsCommServer getDataServerCallsCommServer() {
-        return dataServerCallsCommServer;
+        return data_server_calls_comm_server;
     }
 
     /**
      * Starts the server: begins listening for new connections(the external interface must have been set first)
-     * @param port The port to listen on.
      * @deprecated Use start(int port) instead to specify the listening port.
      */
     @Deprecated (since = "Use start(int port) instead to specify the listening port.")
     public void start() {
-        if (this.interfaceCommServerCallsDataServer == null) {
+        if (this.interface_comm_server_calls_data_server == null) {
             throw new IllegalStateException("CommServerController is not initialized. Please set the required interface before starting.");
         }
-        newConnectionListeningThread.start();
+        new_connection_listening_thread.start();
     }
 
     /**
-     * Starts the server: begins listening for new connections(the external interface must have been set first)
-     * @param port The port to listen on.
+     * Starts the server: begins listening for new connections (the external interface must have been set first)
+     * @param port the port to listen on
      */
     public void start(int port) {
-        if (this.interfaceCommServerCallsDataServer == null) {
+        if (this.interface_comm_server_calls_data_server == null) {
             throw new IllegalStateException("CommServerController is not initialized. Please set the required interface before starting.");
         }
-        newConnectionListeningThread.port = port;
+        new_connection_listening_thread.port = port;
         start();
     }
 
@@ -88,18 +97,22 @@ public class CommServerController {
      * Stops the server: stops listening for new connections.
      */
     public void stop() {
-        newConnectionListeningThread.interrupt();
+        new_connection_listening_thread.interrupt();
     }
 
     /**
-     * Broadcasts a notification (NewUserNotificationMessage) to all connected clients about a new user.
-     * @param newClient The new user.
-     * @param videos The videos of the new user.
+     * Notifies every connected client, except the new one, that a new user connected (NewUserNotificationMessage)
+     *
+     * @param new_client the client of the new user, excluded from the broadcast
+     * @param user       the profile of the new user
+     * @param ip         the IP address of the new user's client
+     * @param port       the port on which the new user's client listens for the other clients
+     * @param videos     the videos shared by the new user
      */
-    public void broadcastNewUserNotification(ActiveClient newClient, UserLight user,
+    public void broadcastNewUserNotification(ActiveClient new_client, UserLight user,
                                              String ip, int port, Set<VideoLight> videos) {
-        connectionsManager.broadcastMessageExcept(
-                newClient.getUuid(),
+        connections_manager.broadcastMessageExcept(
+                new_client.getUuid(),
                 new NewUserNotificationMessage(user, ip, port, videos));
     }
 
@@ -109,8 +122,8 @@ public class CommServerController {
      * @param index The full index.
      */
     public void sendFullIndex(ActiveClient receiver, Index index) {
-        List<RemoteClient> others = connectionsManager.getRemoteClientsExcept(receiver.getUuid());
-        connectionsManager.sendMessageToClient(receiver.getUuid(), new SendFullIndexMessage(index, others));
+        List<RemoteClient> others = connections_manager.getRemoteClientsExcept(receiver.getUuid());
+        connections_manager.sendMessageToClient(receiver.getUuid(), new SendFullIndexMessage(index, others));
     }
     /**
      * Notifies every connected client except the sender that a video was shared.
@@ -119,29 +132,35 @@ public class CommServerController {
      * @param video  the shared video.
      */
     public void broadcastVideoShared(ActiveClient sender, VideoLight video) {
-        connectionsManager.broadcastMessageExcept(sender.getUuid(), new NotifyVideoSharedMessage(video));
+        connections_manager.broadcastMessageExcept(sender.getUuid(), new NotifyVideoSharedMessage(video));
     }
     /**
      * Notifies every connected client except the sender that a video was deleted.
      *
      * @param sender  the client that deleted the video, excluded from the broadcast.
-     * @param videoId the UUID of the deleted video.
+     * @param video_id the UUID of the deleted video.
      */
-    public void broadcastVideoDeleted(ActiveClient sender, UUID videoId) {
-        connectionsManager.broadcastMessageExcept(sender.getUuid(), new NotifyVideoDeletedMessage(videoId));
+    public void broadcastVideoDeleted(ActiveClient sender, UUID video_id) {
+        connections_manager.broadcastMessageExcept(sender.getUuid(), new NotifyVideoDeletedMessage(video_id));
     }
 
+    /**
+     * Handles the disconnection of a client: removes it from the connected clients and from the index,
+     * then notifies the other clients
+     *
+     * @param client the client that disconnected
+     */
     public void handleClientDisconnected(ActiveClient client) {
         // Only the first call for this client goes further (voluntary + socket closed = 1 treatment)
-        if (!connectionsManager.disconnectClient(client)) {
+        if (!connections_manager.disconnectClient(client)) {
             return;
         }
-        UUID userId = client.getUuid();
-        if (userId == null) {
+        UUID user_id = client.getUuid();
+        if (user_id == null) {
             return; // never registered: nothing in the index, nobody to notify
         }
-        interfaceCommServerCallsDataServer.removeUser(userId);
-        connectionsManager.broadcastMessage(new NotifyDisconnectionMessage(userId));
+        interface_comm_server_calls_data_server.removeUser(user_id);
+        connections_manager.broadcastMessage(new NotifyDisconnectionMessage(user_id));
     }
 
 }

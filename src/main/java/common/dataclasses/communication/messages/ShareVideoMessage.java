@@ -28,7 +28,7 @@ public class ShareVideoMessage implements ServerMessage {
      */
     @Override
     public void handle(CommServerController controller, ActiveClient sender) {
-        controller.interfaceCommServerCallsDataServer.updateIndex(video);
+        controller.interface_comm_server_calls_data_server.updateIndex(video);
         controller.broadcastVideoShared(sender, video);
     }
 }

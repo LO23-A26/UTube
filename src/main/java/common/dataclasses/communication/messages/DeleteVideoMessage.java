@@ -29,7 +29,7 @@ public class DeleteVideoMessage implements ServerMessage {
      */
     @Override
     public void handle(CommServerController controller, ActiveClient sender) {
-        controller.interfaceCommServerCallsDataServer.deleteIndex(video_id);
+        controller.interface_comm_server_calls_data_server.deleteIndex(video_id);
         controller.broadcastVideoDeleted(sender, video_id);
     }
 }
