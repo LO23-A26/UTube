@@ -84,8 +84,9 @@ public class DownloadVideo {
      * "Mes téléchargements" and the opened screens are refreshed
      *
      * @param video_path (String) local path of the downloaded video
+     * @param videoId (UUID) ID of the downloaded video
      */
-    public void downloadDone(String video_path) {
+    public void downloadDone(String video_path, UUID videoId) {
         VideoLight video = pending.pollFirst();
         if (video == null) {
             return; // no request in progress: unexpected answer
@@ -164,5 +165,10 @@ public class DownloadVideo {
      */
     public VideoFull removeDownloaded(UUID video_id) {
         return downloaded.remove(video_id);
+    }
+
+    public Object downloadFailed(String error, UUID videoId) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'downloadFailed'");
     }
 }
