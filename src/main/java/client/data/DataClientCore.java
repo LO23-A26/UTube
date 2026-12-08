@@ -459,15 +459,9 @@ public class DataClientCore {
                 continue;
             }
 
-            // Check title filter
-            if (search_title != null) {
-                if (video.getTitle() == null) {
-                    continue;
-                }
-                String normalized_title = normalizeText(video.getTitle());
-                if (!normalized_title.contains(search_title)) {
-                    continue;
-                }
+            // Check free text filter: matches the title, the creator, the owner pseudo or a tag
+            if (search_title != null && !matchesText(video, search_title)) {
+                continue;
             }
 
             // Check creator filter (matches creator field or owner pseudo)
@@ -507,6 +501,35 @@ public class DataClientCore {
         }
 
         return matching_videos;
+    }
+
+    /**
+     * Checks if a normalized text appears in the title, the creator, the owner pseudo
+     * or one of the tags of a video.
+     *
+     * @param video The video to check.
+     * @param search_text The normalized searched text.
+     * @return true if one of the fields contains the text.
+     */
+    private boolean matchesText(VideoLight video, String search_text) {
+        if (containsText(video.getTitle(), search_text) || containsText(video.getCreator(), search_text)) {
+            return true;
+        }
+        if (video.getOwner() != null && containsText(video.getOwner().getPseudo(), search_text)) {
+            return true;
+        }
+        if (video.getTags() != null) {
+            for (String tag : video.getTags()) {
+                if (containsText(tag, search_text)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean containsText(String field, String search_text) {
+        return field != null && normalizeText(field).contains(search_text);
     }
 
     public static System.Logger getLogger() {

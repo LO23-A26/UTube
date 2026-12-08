@@ -138,7 +138,7 @@ public interface InterfaceIhmMainCallsDataClient {
     /**
      * Searches for shared videos based on specific criteria.
      *
-     * @param title The title or partial title of the video.
+     * @param title Free text searched in the title, the creator, the owner pseudo and the tags.
      * @param creator The creator of the video.
      * @param tags A set of tags associated with the video.
      * @return A list of matching VideoLight objects.
