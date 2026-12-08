@@ -121,19 +121,14 @@ public class ProfileSaver {
      * @param destination_path path of the zip file
      * @param user the user to zip
      */
-    public void exportProfile(String destination_path, UserFull user) {
+    public void exportProfile(String destination_path, UserFull user) throws IOException {
         // save the profile before export it
         saveProfile(user);
 
         String user_profile_directory = Path.of(profile_dir, user.getSharedInfo().getUuid().toString()).toString();
         String zip_file = Path.of(destination_path, "exported_profile_" + user.getSharedInfo().getUuid() + ".zip").toString();
-
-        try {
-            zipFolder(user_profile_directory, zip_file);
-            DataClientCore.getLogger().log(INFO,"Folder successfully zipped!");
-        } catch (IOException e) {
-            DataClientCore.getLogger().log(ERROR,"Folder can't be zipped!");
-        }
+        
+        zipFolder(user_profile_directory, zip_file);
     }
 
     /**

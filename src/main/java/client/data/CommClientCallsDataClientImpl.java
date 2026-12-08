@@ -350,7 +350,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         }
 
         // New path for the mp4
-        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat()).toString();
+        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getVideoId() + "." + deserialized_video.getVideoFormat()).toString();
 
         // Creation of the corresponding VideoLight object with new UUID and new owner
         VideoLight saved_video = new VideoLight(
