@@ -66,7 +66,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param comment The comment object to be added.
      */
     public void addComment(Comment comment){
-        VideoFull video_full = data_client_core.getSharedVideoById(comment.getVideoId());
+        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
         if(video_full != null){
             video_full.addComment(comment);
             data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
@@ -81,7 +81,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param comment The comment object containing updated data.
      */
     public void editComment(Comment comment){
-        VideoFull video_full = data_client_core.getSharedVideoById(comment.getVideoId());
+        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
         if(video_full != null){
             Comment old_comment = video_full.editComment(comment);
             if(old_comment == null){
@@ -99,7 +99,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param rating The rating object to be added.
      */
     public void addRating(Rating rating){
-        VideoFull video_full = data_client_core.getSharedVideoById(rating.getVideoId());
+        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
         if(video_full != null){
             video_full.addRating(rating);
             data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
@@ -114,7 +114,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param rating The rating object containing updated data.
      */
     public void editRating(Rating rating){
-        VideoFull video_full = data_client_core.getSharedVideoById(rating.getVideoId());
+        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
         if(video_full != null){
             Rating old_rating = video_full.editRating(rating);
             if(old_rating == null){
@@ -133,7 +133,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param author_uid The UUID of the comment's author.
      */
     public void deleteComment(UUID video_id, UUID author_uid){
-        VideoFull video_full = data_client_core.getSharedVideoById(video_id);
+        VideoFull video_full = data_client_core.getVideoById(video_id);
         if(video_full != null){
             Comment comment = video_full.deleteComment(author_uid);
             if(comment == null){
@@ -152,7 +152,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param author_uid The UUID of the rating's author.
      */
     public void deleteRating(UUID video_id, UUID author_uid){
-        VideoFull video_full = data_client_core.getSharedVideoById(video_id);
+        VideoFull video_full = data_client_core.getVideoById(video_id);
         if(video_full != null){
             Rating rating = video_full.deleteRating(author_uid);
             if(rating == null){
