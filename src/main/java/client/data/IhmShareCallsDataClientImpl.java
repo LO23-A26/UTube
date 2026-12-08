@@ -73,7 +73,7 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
     }
 
     /**
-     * Adds a new video with metadata. Not implemented yet (upload).
+     * Adds a new shared video with metadata from nothing
      *
      * @param file The file path of the video.
      * @param title The title of the video.
@@ -82,10 +82,34 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
      */
     @Override
     public void addVideo(Path file, String title, String creator, Set<String> tags) {
-        data_client_core.addingNewVideo(file, title, creator, tags);
+        UUID video_id = data_client_core.addingNewVideo(file, title, creator, tags);
+        data_client_core.shareVideo(video_id);
         if (data_client_core.getInterfaceFromICM() != null) {
             data_client_core.getInterfaceFromICM().refreshSharedVideos(data_client_core.getListVideo());
         }
+    }
+
+    /**
+     * Shares a pre-existing video
+     *
+     * @param video_id UUID of the video
+     */
+    @Override
+    public void shareVideo(UUID video_id){
+        data_client_core.shareVideo(video_id);
+        if (data_client_core.getInterfaceFromICM() != null) {
+            data_client_core.getInterfaceFromICM().refreshSharedVideos(data_client_core.getListVideo());
+        }
+    }
+
+    /**
+     * Stops sharing a video ("Supprimer" from screen 08). The video stays on this computer.
+     *
+     * @param video_id The UUID of the video.
+     */
+    @Override
+    public void removeVideoShared(UUID video_id) {
+        data_client_core.unshareVideo(video_id);
     }
 
     /**

@@ -27,7 +27,7 @@ public interface InterfaceIhmShareCallsDataClient {
     public UserLight getUser();
 
     /**
-     * Adds a new video with metadata.
+     * Adds a new shared video with metadata.
      *
      * @param file The file path of the video.
      * @param title The title of the video.
@@ -35,6 +35,20 @@ public interface InterfaceIhmShareCallsDataClient {
      * @param tags A set of tags for the video.
      */
     public void addVideo(Path file, String title, String creator, Set<String> tags);
+
+    /**
+     * Shares a video already stored on this computer ("Re-partager").
+     *
+     * @param video_id The UUID of the video stored on this computer.
+     */
+    public void shareVideo(UUID video_id);
+
+    /**
+     * Stops sharing a video
+     *
+     * @param video_id The UUID of the video.
+     */
+    public void removeVideoShared(UUID video_id);
 
     /**
      * Gets the full video object from a lightweight representation.
