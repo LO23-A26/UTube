@@ -14,8 +14,6 @@ import common.dataclasses.communication.ClientMessage;
  * @author Myriam
  * @version 1.0
  */
-
-
 public class DownloadVideoRequestMessage implements ClientMessage {
     private static final System.Logger logger = System.getLogger(DownloadVideoRequestMessage.class.getName());
 
@@ -26,7 +24,6 @@ public class DownloadVideoRequestMessage implements ClientMessage {
      * @param video_id     the video to download
      * @param requester_id the user who wants to download the video
      */
-
     public DownloadVideoRequestMessage(UUID video_id, UUID requester_id) {
         this.video_id = video_id;
         this.requester_id = requester_id;

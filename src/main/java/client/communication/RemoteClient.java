@@ -19,6 +19,9 @@ import common.dataclasses.communication.ClientMessage;
  * It handles sending and receiving messages to/from the remote client.
  * When not connected, it can be sent to share the information about a remote client.
  * When connected, it holds itself the socket to the client.
+ *
+ * @author team Communication
+ * @version 1.0
  */
 public class RemoteClient implements Serializable { 
 
@@ -31,14 +34,14 @@ public class RemoteClient implements Serializable {
 
     // Whether the local client is connected to this remote client
     // transient to make sure it comes out as false when sent
-    private transient boolean isConnected;
+    private transient boolean is_connected;
 
     // Object streams, transient -> not serialized
-    private transient ObjectInputStream objectInputStream;
-    private transient ObjectOutputStream objectOutputStream;
+    private transient ObjectInputStream object_input_stream;
+    private transient ObjectOutputStream object_output_stream;
     private transient Socket socket;
-    private transient Thread receiveThread;
-    private transient CommClientController clientController;
+    private transient Thread receive_thread;
+    private transient CommClientController client_controller;
 
     /**
      * @param ip   the IP address of the client
@@ -68,7 +71,7 @@ public class RemoteClient implements Serializable {
 
     /** @return whether the local client is connected to this remote client */
     public boolean isConnected() {
-        return isConnected && socket != null && socket.isConnected() && !socket.isClosed();
+        return is_connected && socket != null && socket.isConnected() && !socket.isClosed();
     }
 
     /**
@@ -78,8 +81,7 @@ public class RemoteClient implements Serializable {
      *  - Sets connection status to true
      * This is required to send messages to the remote client.
      * Ths controller is used to handle the received messages.
-     * @param socket
-     * @param clientController
+     * @param socket the socket opened to the remote client
      */
     public synchronized void initiateConnection(Socket socket) {
         if (socket == null) {
@@ -94,17 +96,17 @@ public class RemoteClient implements Serializable {
             // Each side creates ObjectOutputStream first and flushes it before
             // creating ObjectInputStream. This is required to avoid a stream
             // header deadlock between the two peers.
-            objectOutputStream = new ObjectOutputStream(socket.getOutputStream());
-            objectOutputStream.flush();
-            objectInputStream = new ObjectInputStream(socket.getInputStream());
-            isConnected = true;
-            objectOutputStream.writeObject(clientController.interface_comm_data_client.askRequesterId()); // tells the other client who we are
-            objectOutputStream.flush();
+            object_output_stream = new ObjectOutputStream(socket.getOutputStream());
+            object_output_stream.flush();
+            object_input_stream = new ObjectInputStream(socket.getInputStream());
+            is_connected = true;
+            object_output_stream.writeObject(client_controller.interface_comm_data_client.askRequesterId()); // tells the other client who we are
+            object_output_stream.flush();
             startReceiving();
         } catch (IOException ex) {
-            isConnected = false;
-            objectInputStream = null;
-            objectOutputStream = null;
+            is_connected = false;
+            object_input_stream = null;
+            object_output_stream = null;
             try {
                 socket.close();
             } catch (IOException ignored) {
@@ -115,10 +117,12 @@ public class RemoteClient implements Serializable {
     }
 
     /**
-     * 
-     * @param socket
-     * @param reader
-     * @param writer
+     * Registers a connection opened by the remote client itself, then starts the listening thread
+     * It allows answering the remote client through the same connection
+     *
+     * @param socket the socket of the connection
+     * @param reader the input stream of the connection
+     * @param writer the output stream of the connection
      */
     public synchronized void registerConnection(Socket socket, ObjectInputStream reader, ObjectOutputStream writer) {
         if (isConnected()) {
@@ -127,9 +131,9 @@ public class RemoteClient implements Serializable {
         }
 
         this.socket = socket;
-        this.objectInputStream = reader;
-        this.objectOutputStream = writer;
-        isConnected = true;
+        this.object_input_stream = reader;
+        this.object_output_stream = writer;
+        is_connected = true;
         startReceiving();
     }
 
@@ -137,10 +141,10 @@ public class RemoteClient implements Serializable {
      * Disconnects from the remote client, closing the socket and streams.
      */
     public synchronized void disconnect() {
-        isConnected = false;
-        objectInputStream = null;
-        objectOutputStream = null;
-        clientController = null;
+        is_connected = false;
+        object_input_stream = null;
+        object_output_stream = null;
+        client_controller = null;
         if (socket != null) {
             try {
                 socket.close();
@@ -154,8 +158,8 @@ public class RemoteClient implements Serializable {
      * Sends a message to the remote client.
      * WARNING: Prefer calling sendToClient() in ClientConnectionsManager instead
      * of calling this method directly
-     * @see ClientConnectionsManager#sendToClient(RemoteClient, ClientMessage)
-     * @param message the message to send
+     * @see ClientConnectionsManager#sendToClient(UUID, ClientMessage)
+     * @param message to send
      */
     public synchronized void sendMessage(ClientMessage message) {
         if (!isConnected()) {
@@ -164,9 +168,9 @@ public class RemoteClient implements Serializable {
         }
         try {
             // without reset(), an object already sent on this connection is not sent again even if it changed
-            objectOutputStream.reset();
-            objectOutputStream.writeObject(message);
-            objectOutputStream.flush();
+            object_output_stream.reset();
+            object_output_stream.writeObject(message);
+            object_output_stream.flush();
         } catch (IOException ex) {
             logger.log(ERROR, "Could not send message to "
                     + ip.getHostAddress() + ":" + port, ex);
@@ -176,28 +180,26 @@ public class RemoteClient implements Serializable {
 
     /**
      * Setter for the client controller. 
-     * Must be called inside of ClientConnectionsManager.addClient()
+     * Must be called inside ClientConnectionsManager.addClient()
      * @see ClientConnectionsManager#addClient(RemoteClient)
-     * @param clientController
+     * @param client_controller the client controller used to handle the received messages
      */
-    public void setClientController(CommClientController clientController) {
-        this.clientController = clientController;
+    public void setClientController(CommClientController client_controller) {
+        this.client_controller = client_controller;
     }
-
-    
 
     /**
      * Starts the receiving thread that listens for messages from the remote client.
      * The thread runs receiveLoop()
      */
     private void startReceiving() {
-        if (receiveThread != null && receiveThread.isAlive()) {
+        if (receive_thread != null && receive_thread.isAlive()) {
             return;
         }
 
-        receiveThread = new Thread(this::receiveLoop, "remote-client-receiver-" + uuid);
-        receiveThread.setDaemon(true);
-        receiveThread.start();
+        receive_thread = new Thread(this::receiveLoop, "remote-client-receiver-" + uuid);
+        receive_thread.setDaemon(true);
+        receive_thread.start();
     }
 
     /**
@@ -206,7 +208,7 @@ public class RemoteClient implements Serializable {
     private void receiveLoop() {
         try {
             while (isConnected()) {
-                handleMessage((ClientMessage) objectInputStream.readObject());
+                handleMessage((ClientMessage) object_input_stream.readObject());
             }
         } catch (EOFException ex) {
             // fermeture normale
@@ -228,9 +230,9 @@ public class RemoteClient implements Serializable {
      * @param message the received message
      */
     private void handleMessage(ClientMessage message) {
-            if (clientController == null) {
+            if (client_controller == null) {
                 throw new IllegalStateException("RemoteClient received a ClientMessage but no CommClientController was provided");
             }
-            message.handle(clientController);
+            message.handle(client_controller);
     }
 }
