@@ -1,15 +1,9 @@
 package client.ihmshare;
 
 import java.util.ArrayDeque;
-import java.util.ArrayList;
 import java.util.Deque;
-import java.util.HashMap;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
-import common.dataclasses.VideoFull;
 import common.dataclasses.VideoLight;
 import common.interfaces.comm.InterfaceIHMShareCallsComm;
 import javafx.scene.control.Alert;
@@ -17,8 +11,8 @@ import javafx.scene.control.Alert;
 /**
  * Manager of the downloads of IHM-Share (sequence "Télécharger vidéo").
  * <p>
- * Keeps the downloads asked to Communication and not answered yet, and the videos
- * already downloaded during the session (displayed in "Mes téléchargements", screen 07).
+ * Keeps the downloads asked to Communication and not answered yet. The downloaded videos
+ * are stored by Data in the profile and read from Data ("Mes téléchargements", screen 07).
  * Must only be used from the JavaFX thread.
  * <p>
  * {@code InterfaceCommunicationCallsIHMShare.downloadDone} only gives the local path of the
@@ -43,8 +37,6 @@ public class DownloadVideo {
     private final IHMShareCore core;
     /** Videos asked to Communication, in the order of the requests. */
     private final Deque<VideoLight> pending = new ArrayDeque<>();
-    /** Videos downloaded during the session, by video id, in the order of the downloads. */
-    private final Map<UUID, VideoFull> downloaded = new LinkedHashMap<>();
 
     /**
      * Class constructor. Keep a pointer to IHMShareCore object
@@ -80,8 +72,8 @@ public class DownloadVideo {
     }
 
     /**
-     * Answer of Communication: the oldest pending download is done. The video is added to
-     * "Mes téléchargements" and the opened screens are refreshed
+     * Answer of Communication: the oldest pending download is done (the video is already
+     * saved in the profile by Data). The opened screens are refreshed
      *
      * @param video_path (String) local path of the downloaded video
      */
@@ -90,14 +82,6 @@ public class DownloadVideo {
         if (video == null) {
             return; // no request in progress: unexpected answer
         }
-        VideoFull video_full = downloaded.get(video.getVideoId());
-        if (video_full == null) {
-            video_full = new VideoFull(video, video_path, null, new HashMap<>(), new HashMap<>());
-            downloaded.put(video.getVideoId(), video_full);
-        } else {
-            video_full.setFilePath(video_path);
-        }
-
         DisplayVideoController display = core.getControllerDisplayVideo();
         if (display != null) {
             display.downloadDone(video.getVideoId(), video_path);
@@ -135,34 +119,5 @@ public class DownloadVideo {
      */
     public boolean isPending(UUID video_id) {
         return pending.stream().anyMatch(video -> video.getVideoId().equals(video_id));
-    }
-
-    /**
-     * @param video_id (UUID) id of the video
-     * @return (VideoFull) the downloaded video, null if it was not downloaded during the session
-     */
-    public VideoFull getDownloaded(UUID video_id) {
-        return downloaded.get(video_id);
-    }
-
-    /**
-     * @return (List of VideoLight) videos downloaded during the session, in the order of the downloads
-     */
-    public List<VideoLight> getDownloadedVideos() {
-        List<VideoLight> videos = new ArrayList<>();
-        for (VideoFull video : downloaded.values()) {
-            videos.add(video.getSharedInfo());
-        }
-        return videos;
-    }
-
-    /**
-     * Remove a video from "Mes téléchargements"
-     *
-     * @param video_id (UUID) id of the video
-     * @return (VideoFull) the removed video, null if it was not downloaded
-     */
-    public VideoFull removeDownloaded(UUID video_id) {
-        return downloaded.remove(video_id);
     }
 }

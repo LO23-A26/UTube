@@ -1,6 +1,7 @@
 package common.interfaces.data;
 
 import common.dataclasses.*;
+import java.util.List;
 import java.util.UUID;
 import java.util.Set;
 import java.nio.file.Path;
@@ -52,6 +53,13 @@ public interface InterfaceIhmShareCallsDataClient {
      * @return VideoFull object containing all details.
      */
     public VideoFull getVideo(VideoLight video);
+
+    /**
+     * Lists the videos downloaded from other users and stored in the profile.
+     *
+     * @return the downloaded videos (empty list if there is none).
+     */
+    public List<VideoLight> getDownloadedVideos();
 
     /**
      * Deletes a comment from a video.

@@ -1,11 +1,13 @@
 package client.data;
 
+import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
 import common.dataclasses.VideoFull;
 import common.dataclasses.VideoLight;
 import common.interfaces.data.InterfaceIhmShareCallsDataClient;
 
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Map;
 import java.util.Set;
 import java.util.List;
@@ -126,6 +128,39 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
             return null;
         }
         return uploaded_videos.get(video.getVideoId());
+    }
+
+    /**
+     * Lists the videos downloaded from other users: the videos stored in uploaded_videos
+     * whose owner is not the current user.
+     *
+     * @return the downloaded videos (empty list if there is none).
+     */
+    @Override
+    public List<VideoLight> getDownloadedVideos() {
+        List<VideoLight> downloaded = new ArrayList<>();
+        UserFull user = data_client_core.getUser();
+        if (user == null || user.getUploadedVideos() == null) {
+            return downloaded;
+        }
+        for (VideoFull video : user.getUploadedVideos().values()) {
+            if (isDownloaded(video, user)) {
+                downloaded.add(video.getSharedInfo());
+            }
+        }
+        return downloaded;
+    }
+
+    /**
+     * A stored video is a downloaded one if its owner is not the current user.
+     */
+    private static boolean isDownloaded(VideoFull video, UserFull user) {
+        if (video == null || video.getSharedInfo() == null || video.getSharedInfo().getOwner() == null
+                || user.getSharedInfo() == null) {
+            return false;
+        }
+        UUID owner_id = video.getSharedInfo().getOwner().getUuid();
+        return owner_id != null && !owner_id.equals(user.getSharedInfo().getUuid());
     }
 
     /**
