@@ -122,11 +122,11 @@ class ClientDownloadVideoTest {
      */
     @AfterEach
     void tearDown() {
-        if (anna_client != null && anna_client.serverConnection != null) {
-            anna_client.serverConnection.disconnect();
+        if (anna_client != null && anna_client.server_connection != null) {
+            anna_client.server_connection.disconnect();
         }
-        if (bob_client != null && bob_client.serverConnection != null) {
-            bob_client.serverConnection.disconnect();
+        if (bob_client != null && bob_client.server_connection != null) {
+            bob_client.server_connection.disconnect();
         }
         if (server != null) {
             server.stop();

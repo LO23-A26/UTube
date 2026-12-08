@@ -120,16 +120,16 @@ class ClientCommentTest {
         verify(annaDataMock, timeout(TIMEOUT_MS)).saveNewUser(any(), any());
 
         // like in the app, Bob opens the connection to the owner when he asks for the details of the video
-        bobClient.clientConnectionsManager.openConnectionToClient(annaLight.getUuid());
+        bobClient.client_connections_manager.openConnectionToClient(annaLight.getUuid());
     }
 
     @AfterEach
     void tearDown() {
-        if (annaClient != null && annaClient.serverConnection != null) {
-            annaClient.serverConnection.disconnect();
+        if (annaClient != null && annaClient.server_connection != null) {
+            annaClient.server_connection.disconnect();
         }
-        if (bobClient != null && bobClient.serverConnection != null) {
-            bobClient.serverConnection.disconnect();
+        if (bobClient != null && bobClient.server_connection != null) {
+            bobClient.server_connection.disconnect();
         }
         if (server != null) {
             server.stop();

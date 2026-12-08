@@ -41,7 +41,7 @@ public class VideoDetailsRequestMessage implements ClientMessage {
 
         VideoFull details;
         try {
-            details = controller.interfaceCommDataClient.giveDetailsAccess(requester, video_id);
+            details = controller.interface_comm_data_client.giveDetailsAccess(requester, video_id);
         } catch (AccessDeniedException ex) {
             // The requester does not have access to the video details
             throw new IllegalStateException("Access denied for video with ID: " + video_id, ex);
@@ -51,7 +51,7 @@ public class VideoDetailsRequestMessage implements ClientMessage {
         }
 
         UUID requester_id = requester.getUuid();
-        controller.clientConnectionsManager.openConnectionToClient(requester_id);
-        controller.clientConnectionsManager.sendToClient(requester_id, new VideoDetailsResponseMessage(details));
+        controller.client_connections_manager.openConnectionToClient(requester_id);
+        controller.client_connections_manager.sendToClient(requester_id, new VideoDetailsResponseMessage(details));
     }
 }

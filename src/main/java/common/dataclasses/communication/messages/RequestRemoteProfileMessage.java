@@ -37,8 +37,8 @@ public class RequestRemoteProfileMessage implements ClientMessage {
         logger.log(INFO, "The profile of this user is requested by the user {0}", requester_id);
         UserFull profile_to_show = getProfileToShow(controller);
         try {
-            controller.clientConnectionsManager.openConnectionToClient(requester_id);
-            controller.clientConnectionsManager.sendToClient(requester_id, new SendRemoteProfileMessage(profile_to_show));
+            controller.client_connections_manager.openConnectionToClient(requester_id);
+            controller.client_connections_manager.sendToClient(requester_id, new SendRemoteProfileMessage(profile_to_show));
         } catch (RuntimeException ex) {
             logger.log(ERROR, "Could not send the profile to the requester", ex);
         }
@@ -53,7 +53,7 @@ public class RequestRemoteProfileMessage implements ClientMessage {
      */
     private UserFull getProfileToShow(CommClientController controller) {
         try {
-            UserFull profile = controller.interfaceCommDataClient.getMyProfile();
+            UserFull profile = controller.interface_comm_data_client.getMyProfile();
             UserFull reduced = new UserFull(profile.getSharedInfo().getPseudo(), null,
                     profile.getFirstName(), profile.getLastName(), profile.getBirthDate());
             // the constructor gives a new UUID to the user: put back the real shared information

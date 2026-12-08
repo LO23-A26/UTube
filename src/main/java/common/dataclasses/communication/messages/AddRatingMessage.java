@@ -14,9 +14,9 @@ public class AddRatingMessage implements ClientMessage{
     @Override
     public void handle(CommClientController controller) {
         try {
-            controller.interfaceCommDataClient.addRating(rating);
+            controller.interface_comm_data_client.addRating(rating);
         } catch (RuntimeException ex) {
-            controller.clientConnectionsManager.sendToClient(rating.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
+            controller.client_connections_manager.sendToClient(rating.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
         }
     }
 }

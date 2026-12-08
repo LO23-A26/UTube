@@ -71,7 +71,7 @@ class ClientConnectionTest {
 
     @AfterEach
     void tearDown() {
-        client.serverConnection.disconnect();
+        client.server_connection.disconnect();
         server.stop();
     }
 

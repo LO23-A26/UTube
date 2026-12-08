@@ -46,13 +46,13 @@ public class DownloadVideoRequestMessage implements ClientMessage {
 
         byte[] video_bytes;
         try {
-            video_bytes = controller.interfaceCommDataClient.askVideo(video_id, requester_id);
+            video_bytes = controller.interface_comm_data_client.askVideo(video_id, requester_id);
         } catch (RuntimeException ex) {
             logger.log(ERROR, "Could not get the requested video from Data", ex);
             return;
         }
 
-        controller.clientConnectionsManager.openConnectionToClient(requester_id);
-        controller.clientConnectionsManager.sendToClient(requester_id, new DownloadVideoResponseMessage(video_bytes));
+        controller.client_connections_manager.openConnectionToClient(requester_id);
+        controller.client_connections_manager.sendToClient(requester_id, new DownloadVideoResponseMessage(video_bytes));
     }
 }

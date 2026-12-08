@@ -115,11 +115,11 @@ class ClientRemoteProfileTest {
 
     @AfterEach
     void tearDown() {
-        if (annaClient != null && annaClient.serverConnection != null) {
-            annaClient.serverConnection.disconnect();
+        if (annaClient != null && annaClient.server_connection != null) {
+            annaClient.server_connection.disconnect();
         }
-        if (bobClient != null && bobClient.serverConnection != null) {
-            bobClient.serverConnection.disconnect();
+        if (bobClient != null && bobClient.server_connection != null) {
+            bobClient.server_connection.disconnect();
         }
         if (server != null) {
             server.stop();

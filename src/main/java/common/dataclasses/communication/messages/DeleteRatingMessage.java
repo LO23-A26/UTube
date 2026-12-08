@@ -14,7 +14,7 @@ public class DeleteRatingMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         try {
-            controller.interfaceCommDataClient.deleteRating(rating.getVideoId(), rating.getAuthor().getUuid());
+            controller.interface_comm_data_client.deleteRating(rating.getVideoId(), rating.getAuthor().getUuid());
         } catch (RuntimeException ex) {
             // nothing is sent back to the author for a deletion
             System.getLogger(DeleteRatingMessage.class.getName()).log(System.Logger.Level.ERROR, "Could not delete the rating", ex);

@@ -27,6 +27,6 @@ public class NotifyVideoSharedMessage implements ClientMessage {
      */
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.addRemoteVideo(video);
+        controller.interface_comm_data_client.addRemoteVideo(video);
     }
 }

@@ -107,7 +107,7 @@ public class ClientListeningService extends Thread {
 
         // Adding streams and socket to the RemoteClient object in the manager
         // And starts the listening thread for the remoteClient
-        client_controller.clientConnectionsManager.receiveConnectionFromClient(uuid, socket, reader, writer);
+        client_controller.client_connections_manager.receiveConnectionFromClient(uuid, socket, reader, writer);
     }
 
     /**

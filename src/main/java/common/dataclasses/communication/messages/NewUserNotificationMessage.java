@@ -55,8 +55,8 @@ public class NewUserNotificationMessage implements ClientMessage {
             return;
         }
         
-        controller.clientConnectionsManager.addClient(new RemoteClient(ip, new_user_port, new_user.getUuid()));
-        controller.interfaceCommDataClient.saveNewUser(this.new_user,new ArrayList<>(this.new_user_videos));
+        controller.client_connections_manager.addClient(new RemoteClient(ip, new_user_port, new_user.getUuid()));
+        controller.interface_comm_data_client.saveNewUser(this.new_user,new ArrayList<>(this.new_user_videos));
 
     }
 }

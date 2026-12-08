@@ -29,7 +29,7 @@ public class VideoDetailsResponseMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         if (details != null) {
-            controller.interfaceCommIHMShare.displayVideoDetails(details);
+            controller.interface_comm_ihm_share.displayVideoDetails(details);
         } else {
             throw new IllegalStateException("Received null details in VideoDetailsResponseMessage");
         }

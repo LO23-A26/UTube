@@ -41,7 +41,7 @@ public class DownloadVideoResponseMessage implements ClientMessage {
 
         VideoLight saved_video_light;
         try {
-            saved_video_light = controller.interfaceCommDataClient.saveVideo(video_bytes);
+            saved_video_light = controller.interface_comm_data_client.saveVideo(video_bytes);
         } catch (RuntimeException ex) {
             logger.log(ERROR, "Could not save the downloaded video", ex);
             return;
@@ -49,7 +49,7 @@ public class DownloadVideoResponseMessage implements ClientMessage {
         logger.log(INFO, "Video downloaded and saved: {0}", saved_video_light);
 
         // data does not return the path of the saved file (it returns a VideoLight) : have to find it in the videos map of the local user
-        UserFull my_profile = controller.interfaceCommDataClient.getMyProfile();
+        UserFull my_profile = controller.interface_comm_data_client.getMyProfile();
         VideoFull saved_video_full = null;
         if (saved_video_light != null && my_profile != null && my_profile.getUploadedVideos() != null) {
             saved_video_full = my_profile.getUploadedVideos().get(saved_video_light.getVideoId());
@@ -58,6 +58,6 @@ public class DownloadVideoResponseMessage implements ClientMessage {
             logger.log(ERROR, "Could not find the downloaded video in the local profile");
             return;
         }
-        controller.interfaceCommIHMShare.downloadDone(saved_video_full.getFilePath());
+        controller.interface_comm_ihm_share.downloadDone(saved_video_full.getFilePath());
     }
 }

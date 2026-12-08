@@ -32,7 +32,7 @@ public class SendRemoteProfileMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         try {
-            controller.interfaceCommIHMMain.displayRemoteProfile(profile);
+            controller.interface_comm_ihm_main.displayRemoteProfile(profile);
         } catch (RuntimeException ex) {
             logger.log(ERROR, "IHM Main could not display the remote profile", ex);
         }

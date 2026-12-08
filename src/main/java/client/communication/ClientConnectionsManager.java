@@ -141,7 +141,7 @@ public class ClientConnectionsManager {
      * @param message the message to send
      */
     public void sendToClient(UUID uuid, ClientMessage message) {
-        UUID my_id = client_controller.interfaceCommDataClient.askRequesterId();
+        UUID my_id = client_controller.interface_comm_data_client.askRequesterId();
         if (my_id != null && my_id.equals(uuid)) {
             message.handle(client_controller);
             return;
