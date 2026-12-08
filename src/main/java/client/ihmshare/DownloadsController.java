@@ -51,9 +51,6 @@ public class DownloadsController extends ShareController {
     private void shareAgain(VideoLight video) {
         InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
         VideoFull local_video = data == null ? null : data.getVideo(video);
-        if (local_video == null) {
-            local_video = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        }
         if (local_video == null || local_video.getFilePath() == null
                 || !Files.exists(Path.of(local_video.getFilePath()))) {
             showError("Le fichier de cette vidéo est introuvable.");
@@ -62,26 +59,5 @@ public class DownloadsController extends ShareController {
         AddVideoController add_video = core.changeContent(AddVideoController.VIEW);
         core.setControllerAddVideo(add_video);
         add_video.prefill(local_video);
-    }
-
-    /** "Supprimer": removes the local copy, the video stays available at its owner. */
-    private void deleteVideo(VideoLight video) {
-        if (!confirm("Supprimer cette vidéo ?", "La copie locale sera supprimée. La vidéo reste disponible chez son propriétaire.", "Supprimer")) {
-            return;
-        }
-        // TODO: no method in InterfaceIhmShareCallsDataClient to delete a downloaded video yet,
-        // the local file is deleted here until Data provides one
-        VideoFull local_video = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        if (local_video != null && local_video.getFilePath() != null) {
-            try {
-                Files.deleteIfExists(Path.of(local_video.getFilePath()));
-            } catch (IOException e) {
-                // the file is still there: the video stays in the list
-                showError("Le fichier local n'a pas pu être supprimé : " + local_video.getFilePath());
-                return;
-            }
-        }
-        core.getDownloadVideo().removeDownloaded(video.getVideoId());
-        refreshView();
     }
 }
