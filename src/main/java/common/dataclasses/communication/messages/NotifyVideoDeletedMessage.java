@@ -27,6 +27,6 @@ public class NotifyVideoDeletedMessage implements ClientMessage {
      */
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommDataClient.removeVideoFromUser(video_id);
+        controller.interface_comm_data_client.removeVideoFromUser(video_id);
     }
 }

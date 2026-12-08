@@ -16,6 +16,6 @@ public class ErrorMessage implements ClientMessage {
 
     @Override
     public void handle(CommClientController controller) {
-        controller.interfaceCommIHMShare.printError(error);
+        controller.interface_comm_ihm_share.printError(error);
     }
 }

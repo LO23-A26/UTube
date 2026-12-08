@@ -112,11 +112,11 @@ class ClientShareVideoTest {
 
     @AfterEach
     void tearDown() {
-        if (annaClient != null && annaClient.serverConnection != null) {
-            annaClient.serverConnection.disconnect();
+        if (annaClient != null && annaClient.server_connection != null) {
+            annaClient.server_connection.disconnect();
         }
-        if (bobClient != null && bobClient.serverConnection != null) {
-            bobClient.serverConnection.disconnect();
+        if (bobClient != null && bobClient.server_connection != null) {
+            bobClient.server_connection.disconnect();
         }
         if (server != null) {
             server.stop();
@@ -127,7 +127,7 @@ class ClientShareVideoTest {
     void quandAnnaPartageUneVideo_bobRecoitLaNotification_etLeServeurMetAJourLIndex() {
         VideoLight sharedVideo = new VideoLight(annaLight, "Anna - shared video", "Anna", Set.of("share", "integration"));
 
-        annaClient.serverConnection.sendMessage(new ShareVideoMessage(sharedVideo));
+        annaClient.server_connection.sendMessage(new ShareVideoMessage(sharedVideo));
 
         ArgumentCaptor<VideoLight> serverCaptor = ArgumentCaptor.forClass(VideoLight.class);
         verify(dataServerMock, timeout(TIMEOUT_MS)).updateIndex(serverCaptor.capture());

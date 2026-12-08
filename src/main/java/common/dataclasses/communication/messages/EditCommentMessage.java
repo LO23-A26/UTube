@@ -14,9 +14,9 @@ public class EditCommentMessage implements  ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         try {
-            controller.interfaceCommDataClient.editComment(comment);
+            controller.interface_comm_data_client.editComment(comment);
         } catch (RuntimeException ex) {
-            controller.clientConnectionsManager.sendToClient(comment.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
+            controller.client_connections_manager.sendToClient(comment.getAuthor().getUuid(), new ErrorMessage(ex.getMessage()));
         }
     }
 

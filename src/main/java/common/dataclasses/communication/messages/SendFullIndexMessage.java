@@ -38,12 +38,12 @@ public class SendFullIndexMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         for (RemoteClient peer : peers) {
-            controller.clientConnectionsManager.addClient(peer);
+            controller.client_connections_manager.addClient(peer);
         }
 
         logger.log(INFO, "Received the address of {0} connected client(s)", peers.size());
         List<UserLight> users = index.getUserList();
         List<VideoLight> videos = index.getVideoList();
-        controller.interfaceCommDataClient.saveFullIndex(users, videos);
+        controller.interface_comm_data_client.saveFullIndex(users, videos);
     }
 }

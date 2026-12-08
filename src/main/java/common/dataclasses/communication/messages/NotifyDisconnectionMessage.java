@@ -31,8 +31,8 @@ public class NotifyDisconnectionMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         // this client can no longer be contacted directly
-        controller.clientConnectionsManager.removeClient(user_id);
-        controller.interfaceCommDataClient.removeUser(user_id);
+        controller.client_connections_manager.removeClient(user_id);
+        controller.interface_comm_data_client.removeUser(user_id);
         logger.log(INFO, "user disconnected: {0}", user_id);   // TEMP
     }
 }

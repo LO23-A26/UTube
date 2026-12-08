@@ -57,11 +57,11 @@ public class DataClientCallsComm implements InterfaceDataCallsComm {
         commClientController.initializeServerConnexion(config);
         // Send profile to server with the port on which the other clients can reach
         ServerMessage message = new ConnectionRequestMessage( 
-            commClientController.interfaceCommDataClient.getMyProfile().getSharedInfo(),
+            commClientController.interface_comm_data_client.getMyProfile().getSharedInfo(),
             listeningPort,
             new HashSet<>(video_list)  // Temporary conversion waiting for parameter type to change
         );
-        commClientController.serverConnection.sendMessage(message); 
+        commClientController.server_connection.sendMessage(message);
     }
 
     /**  
@@ -71,7 +71,7 @@ public class DataClientCallsComm implements InterfaceDataCallsComm {
      */
     @Override
     public void sendNewVideo(VideoLight video_info) {
-        commClientController.serverConnection.sendMessage(new ShareVideoMessage(video_info));
+        commClientController.server_connection.sendMessage(new ShareVideoMessage(video_info));
     }
 
     @Override

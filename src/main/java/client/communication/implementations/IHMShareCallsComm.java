@@ -34,37 +34,37 @@ public class IHMShareCallsComm implements InterfaceIHMShareCallsComm {
     @Override
     public void addComment(Comment comment, UserLight owner) {
         ClientMessage message = new AddCommentMessage(comment);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);   
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void editComment(Comment comment, UserLight owner) {
         ClientMessage message = new EditCommentMessage(comment);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);   
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void deleteComment(Comment comment, UserLight owner) {
         ClientMessage message = new DeleteCommentMessage(comment);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);   
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void addRating(Rating rating, UserLight owner) {
         ClientMessage message = new AddRatingMessage(rating);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void editRating(Rating rating, UserLight owner) {
         ClientMessage message = new EditRatingMessage(rating);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void deleteRating(Rating rating, UserLight owner) {
         ClientMessage message = new DeleteRatingMessage(rating);
-        commClientController.clientConnectionsManager.sendToClient(owner.getUuid(), message);
+        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override

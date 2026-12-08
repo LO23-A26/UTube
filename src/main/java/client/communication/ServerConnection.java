@@ -46,7 +46,7 @@ public class ServerConnection extends Thread {
             this.out_to_server = new ObjectOutputStream(this.server_socket.getOutputStream());
             this.out_to_server.flush();
             this.in_from_server = new ObjectInputStream(this.server_socket.getInputStream());
-            this.out_to_server.writeObject(controller.interfaceCommDataClient.askRequesterId());
+            this.out_to_server.writeObject(controller.interface_comm_data_client.askRequesterId());
         } catch (IOException ex) {
             logger.log(ERROR, "Connection with server failed", ex);
         }
