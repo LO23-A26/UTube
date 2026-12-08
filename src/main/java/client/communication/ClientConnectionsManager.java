@@ -100,6 +100,15 @@ public class ClientConnectionsManager {
     }
 
     /**
+     * @param uuid the UUID of the client
+     * @return true if the local client is connected to this client
+     */
+    public boolean isConnectedTo(UUID uuid) {
+        RemoteClient client = this.getClient(uuid);
+        return client != null && client.isConnected();
+    }
+
+    /**
      * Opens a connection to a remote client, if it is known and not already connected.
      * @param uuid the UUID of the client to connect to
      */
