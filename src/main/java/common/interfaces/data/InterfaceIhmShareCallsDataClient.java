@@ -43,12 +43,7 @@ public interface InterfaceIhmShareCallsDataClient {
      */
     public void shareVideo(UUID video_id);
 
-    /**
-     * Stops sharing a video
-     *
-     * @param video_id The UUID of the video.
-     */
-    public void removeVideoShared(UUID video_id);
+
 
     /**
      * Gets the full video object from a lightweight representation.

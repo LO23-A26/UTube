@@ -127,7 +127,7 @@ public class ProfileSaver {
 
         String user_profile_directory = Path.of(profile_dir, user.getSharedInfo().getUuid().toString()).toString();
         String zip_file = Path.of(destination_path, "exported_profile_" + user.getSharedInfo().getUuid() + ".zip").toString();
-        
+
         zipFolder(user_profile_directory, zip_file);
     }
 

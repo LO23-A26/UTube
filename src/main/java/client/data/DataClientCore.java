@@ -350,49 +350,6 @@ public class DataClientCore {
     }
 
 
-    /**
-     * Stops sharing a video: removes it from shared_videos and from the local index
-     * The video stays in uploaded_videos
-     * XXXX : faut actualiser l'index via Comm
-     *
-     * @param video_id the UUID of the video
-     * @return true if the video was shared
-     */
-    boolean unshareVideo(UUID video_id) {
-        VideoFull video = getSharedVideoById(video_id);
-        if (video == null) {
-            return false;
-        }
-        user.removeSharedVideo(video_id);
-        try {
-            profileSaver.saveProfile(user);
-        } catch (RuntimeException e) {
-            user.addSharedVideo(video.getSharedInfo());
-            throw e;
-        }
-        removeRemoteVideoFromLocalIndex(video_id);
-        announceUnsharedVideo(video_id);
-        return true;
-    }
-
-    /**
-     * Calls Comm to tell the other users that a video is not shared anymore
-     *
-     * @param video_id the UUID of the video
-     * @return true if Comm was called without error
-     */
-    boolean announceUnsharedVideo(UUID video_id) {
-        if (interface_from_Comm == null) {
-            return false;
-        }
-        try {
-            interface_from_Comm.sendDeletedVideo(video_id);
-            return true;
-        } catch (RuntimeException e) {
-            logger.log(ERROR, "announceUnsharedVideo : " + e.getMessage());
-            return false;
-        }
-    }
 
 
     /**

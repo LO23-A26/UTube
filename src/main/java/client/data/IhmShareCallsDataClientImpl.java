@@ -102,15 +102,6 @@ public class IhmShareCallsDataClientImpl implements InterfaceIhmShareCallsDataCl
         }
     }
 
-    /**
-     * Stops sharing a video ("Supprimer" from screen 08). The video stays on this computer.
-     *
-     * @param video_id The UUID of the video.
-     */
-    @Override
-    public void removeVideoShared(UUID video_id) {
-        data_client_core.unshareVideo(video_id);
-    }
 
     /**
      * Gets the full version of a video stored on this computer.
