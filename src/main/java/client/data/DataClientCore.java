@@ -57,8 +57,8 @@ public class DataClientCore {
     }
 
 
-    void removeRemoteUserFromLocalIndex(UUID user_id){
-        if (user_id != null){
+    void removeRemoteUserFromLocalIndex(UUID user_id) {
+        if (user_id != null) {
             UserLight user_to_remove = null;
             for (UserLight u : index_local.getUserList()) {
                 if (user_id.equals(u.getUuid())) {
@@ -75,13 +75,13 @@ public class DataClientCore {
         }
     }
 
-    void saveNewUserLocalIndex(UserLight new_user, List<VideoLight> new_video){
-        if (new_user != null){
+    void saveNewUserLocalIndex(UserLight new_user, List<VideoLight> new_video) {
+        if (new_user != null) {
             index_local.addUser(new_user);
-            if (new_video != null){
+            if (new_video != null) {
                 index_local.getVideoList().addAll(new_video);
             }
-            getInterfaceFromICM().notifyNewUser(new_user,new_video);
+            getInterfaceFromICM().notifyNewUser(new_user, new_video);
         }
     }
 
@@ -104,20 +104,48 @@ public class DataClientCore {
      * @param video_id to retrieve
      * @return the videofull
      */
-    public VideoFull getVideoById(UUID video_id){
-        return this.user.getUploadedVideos().getOrDefault(video_id,null);
+    public VideoFull getVideoById(UUID video_id) {
+        return this.user.getUploadedVideos().getOrDefault(video_id, null);
     }
-    public IhmMainCallsDataClientImpl getImplInterfaceForICM() {return impl_interface_for_ICM;}
 
-    public CommClientCallsDataClientImpl getImplInterfaceForComm(){return impl_interface_for_comm;}
 
-    public InterfaceDataCallsIHMMain getInterfaceFromICM() {return interface_from_ICM;}
+    /**
+     * Get a video stored on this computer only if it is shared with the other users.
+     * To use for every request coming from another user (details, download, ratings, comments).
+     *
+     * @param video_id to retrieve
+     * @return the videofull, or null if the video is unknown or not shared
+     */
+    public VideoFull getSharedVideoById(UUID video_id) {
+        if (user == null || !user.isShared(video_id)) {
+            return null;
+        }
+        return getVideoById(video_id);
+    }
 
-    public InterfaceDataCallsComm getInterfaceFromComm() {return interface_from_Comm;}
+    public IhmMainCallsDataClientImpl getImplInterfaceForICM() {
+        return impl_interface_for_ICM;
+    }
 
-    public IhmShareCallsDataClientImpl getImplInterfaceForICS() {return impl_interface_for_ICS;}
+    public CommClientCallsDataClientImpl getImplInterfaceForComm() {
+        return impl_interface_for_comm;
+    }
 
-    public CommClientCallsDataClientImpl getImplInterfaceForCC() {return impl_interface_for_comm;}
+    public InterfaceDataCallsIHMMain getInterfaceFromICM() {
+        return interface_from_ICM;
+    }
+
+    public InterfaceDataCallsComm getInterfaceFromComm() {
+        return interface_from_Comm;
+    }
+
+    public IhmShareCallsDataClientImpl getImplInterfaceForICS() {
+        return impl_interface_for_ICS;
+    }
+
+    public CommClientCallsDataClientImpl getImplInterfaceForCC() {
+        return impl_interface_for_comm;
+    }
 
     public void setImplInterfaceForICS(IhmShareCallsDataClientImpl impl_interface_for_ics) {
         this.impl_interface_for_ICS = impl_interface_for_ics;
@@ -139,7 +167,8 @@ public class DataClientCore {
         this.user = user;
     }
 
-    public Index getIndexLocal(){ return index_local;
+    public Index getIndexLocal() {
+        return index_local;
     }
 
     public List<VideoLight> getListVideo() {
@@ -147,7 +176,7 @@ public class DataClientCore {
     }
 
     public void setListVideo(List<VideoLight> list_video) {
-        this.index_local.setVideoList( list_video);
+        this.index_local.setVideoList(list_video);
     }
 
     public List<UserLight> getConnectedUser() {
@@ -176,29 +205,40 @@ public class DataClientCore {
 
     UUID getCurrentUserId() {
         if (user == null) {
-            logger.log(ERROR,"getCurrentUserId : aucun utilisateur connecté");
+            logger.log(ERROR, "getCurrentUserId : aucun utilisateur connecté");
             return null;
         }
         return user.getSharedInfo().getUuid();
     }
 
-    void addingNewVideo(Path file, String title, String creator, Set<String> tags) {
+    /**
+     * From the upload video diagram : creates the video object, stores it.
+     *
+     * @param file    the video file chosen by the user
+     * @param title   the title of the video
+     * @param creator the creator of the video
+     * @param tags    the tags of the video
+     */
+
+    UUID addingNewVideo(Path file, String title, String creator, Set<String> tags) {
 
         // 1. Create a VideoFull object for the video file
         VideoFull video = createVideo(file, title, creator, tags);
-        // 2. Add it to the list + save User's Profile
+        // 2. Add it to the uploaded list, save User's Profile,
         saveLocally(video);
-        // 3. Send it to Comm for sharing purposes. If this fail, you'll know
-        boolean announced = announceVideo(video.getSharedInfo());
-        if (!announced) {
-            // Si problème dans l'annonce, la vidéo est conservée, pas de retour en arrière
-            logger.log(ERROR, "addingNewVideo : « " + video.getSharedInfo().getTitle()
-                    + " » enregistrée en local mais pas annoncée aux autres utilisateurs. "
-                    + "Elle sera envoyée à la prochaine connexion.");
-        }
-        getListVideo().add(video.getSharedInfo());
+
+        return video.getSharedInfo().getVideoId();
+
     }
 
+    /**
+     * Turns a video file (.mp4 ...) and creates a VideoFull object for it
+     *
+     * @param file    the video file chosen by the user
+     * @param title   the title of the video
+     * @param creator the creator of the video
+     * @param tags    the tags of the video
+     */
     VideoFull createVideo(Path file, String title, String creator, Set<String> tags) {
         if (user == null) {
             throw new IllegalStateException("createVideo : aucun utilisateur connecté");
@@ -230,27 +270,19 @@ public class DataClientCore {
         Map<UUID, Comment> empty_comments = new HashMap<>();
 
         return new VideoFull(info, file_path, format, empty_ratings, empty_comments);
-	}
-
-    boolean announceVideo(VideoLight video_info) {
-        if (interface_from_Comm == null) {
-            return false;
-        }
-        try {
-            interface_from_Comm.sendNewVideo(video_info);
-            return true;
-        } catch (RuntimeException e) {
-            logger.log(ERROR,"announceVideo :" + e.getMessage());
-            return false;
-        }
     }
 
+
+    /**
+     * Add the video to the uploaded_videos of the client and saves the profile.
+     *
+     * @param video the video to store
+     */
     void saveLocally(VideoFull video) {
         if (user != null) {
 
             UUID video_id = video.getSharedInfo().getVideoId();
             user.addUploadedVideo(video_id, video);
-            user.addSharedVideo(video.getSharedInfo());
             try {
                 profileSaver.saveProfile(user);
             } catch (RuntimeException e) {
@@ -260,7 +292,71 @@ public class DataClientCore {
         }
     }
 
-    // Rename of removeSharedVideo(video_id : UUID)
+    /**
+     * Send a video to Comm for it to share to the server
+     *
+     * @param video_info the videolight to share
+     */
+    boolean announceVideo(VideoLight video_info) {
+        if (interface_from_Comm == null) {
+            return false;
+        }
+        try {
+            interface_from_Comm.sendNewVideo(video_info);
+            return true;
+        } catch (RuntimeException e) {
+            logger.log(ERROR, "announceVideo :" + e.getMessage());
+            return false;
+        }
+    }
+
+    /**
+     * Shares a video already stored on this computer: adds it to shared_videos, saves the
+     * profile, announces it to the other users through Comm and adds it to the local index.
+     *
+     * @param video_id the UUID of the video stored on this computer
+     * @return true if the video was shared, false if not
+     */
+    boolean shareVideo(UUID video_id) {
+        VideoFull to_share = getVideoById(video_id);
+        if (to_share == null) {
+            logger.log(ERROR, "shareVideo : vidéo inconnue sur cette machine : " + video_id);
+            return false;
+        }
+        if (user.isShared(video_id)) {
+            return true;
+        }
+
+        VideoLight info = to_share.getSharedInfo();
+        user.addSharedVideo(info);
+        try {
+            profileSaver.saveProfile(user);
+        } catch (RuntimeException e) {
+            user.removeSharedVideo(info.getVideoId());
+            return false;
+        }
+        addRemoteVideoToLocalIndex(info);
+
+        boolean announced = announceVideo(info);
+        if (!announced) {
+            // Si problème dans l'annonce, la vidéo est conservée, pas de retour en arrière
+            logger.log(ERROR, "addingNewVideo : « " + info.getTitle()
+                    + " » enregistrée en local mais pas annoncée aux autres utilisateurs. "
+                    + "Elle sera envoyée à la prochaine connexion.");
+            removeRemoteVideoFromLocalIndex(video_id);
+        }
+
+        return true;
+    }
+
+
+
+
+    /**
+     * Removes a remote video from the local index and notifies Ihm Main
+     *
+     * @param video_id ID of the video to remove
+     */
     void removeRemoteVideoFromLocalIndex(UUID video_id) {
         if (video_id != null && getListVideo() != null) {
             boolean removed = false;
@@ -278,7 +374,11 @@ public class DataClientCore {
         }
     }
 
-    // Rename of addSharedVideo(video : VideoLight)
+    /**
+     * Adds a remote video to the local index, replacing any entry with the same ID,
+     *
+     * @param video_info video metadata to index
+     */
     void addRemoteVideoToLocalIndex(VideoLight video_info) {
         if (video_info != null && video_info.getVideoId() != null) {
             removeRemoteVideoFromLocalIndex(video_info.getVideoId());
@@ -412,4 +512,7 @@ public class DataClientCore {
     public static System.Logger getLogger() {
         return logger;
     }
+
 }
+
+

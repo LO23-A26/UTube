@@ -142,10 +142,7 @@ public class ProfileSaver {
      * @param destination_path path of the zip file
      * @param user the user to zip
      */
-    public void exportProfile(String destination_path, UserFull user) {
-        if (user == null || user.getSharedInfo() == null) {
-            throw new IllegalArgumentException("Cannot export an empty profile");
-        }
+    public void exportProfile(String destination_path, UserFull user) throws IOException {
         // save the profile before export it
         saveProfile(user);
 
@@ -153,13 +150,7 @@ public class ProfileSaver {
         String user_profile_directory = Path.of(profile_dir, user_uuid).toString();
         String zip_file = Path.of(destination_path, "exported_profile_" + user_uuid + ".zip").toString();
 
-        try {
-            zipProfileWithVideos(user_profile_directory, zip_file, user.getUploadedVideos());
-            DataClientCore.getLogger().log(INFO,"Folder successfully zipped!");
-        } catch (IOException ex) {
-            DataClientCore.getLogger().log(ERROR, "Folder can't be zipped!", ex);
-            throw new RuntimeException("Folder can't be zipped!", ex);
-        }
+        zipFolder(user_profile_directory, zip_file);
     }
 
     /**

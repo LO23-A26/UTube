@@ -69,6 +69,37 @@ public class UserFull implements Serializable {
     }
 
     /**
+     * Stop sharing a video. The video stays in uploaded_videos
+     *
+     * @param video_id: the uuid of the video
+     * @return true if the video was shared
+     */
+    public boolean removeSharedVideo(UUID video_id) {
+        if (video_id == null) {
+            return false;
+        }
+        return shared_videos.removeIf(video -> video_id.equals(video.getVideoId()));
+    }
+
+    /**
+     * Tell whether a video is shared with the other users
+     *
+     * @param video_id: the uuid of the video
+     * @return true if the video is in the set of shared videos
+     */
+    public boolean isShared(UUID video_id) {
+        if (video_id == null) {
+            return false;
+        }
+        for (VideoLight video : shared_videos) {
+            if (video_id.equals(video.getVideoId())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
      * Add video to the map of uploaded ones with the video uuid
      *
      * @param video_uuid: the uuid of the video to add
@@ -82,10 +113,12 @@ public class UserFull implements Serializable {
     public VideoFull removeUploadedVideo(UUID video_uuid) {
 		VideoFull removed = uploaded_videos.remove(video_uuid);
 		if (removed != null) {
-			shared_videos.remove(removed.getSharedInfo());
+			removeSharedVideo(video_uuid);
 		}
     return removed;
-}
+    }
+
+
 
     /**
      * Add a contact list to the map of contact lists with the access right
@@ -93,9 +126,6 @@ public class UserFull implements Serializable {
      * @param access_right: ...
      * @param contact_list: ...
      */
-     
-
-
     public void addContactList(AccessRight access_right, ContactList contact_list) {
         this.contact_lists.put(access_right, contact_list);
     }
