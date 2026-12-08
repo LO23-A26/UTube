@@ -18,63 +18,66 @@ import static java.lang.System.Logger.Level.ERROR;
 
 /**
  * Implementation of the InterfaceCommunicationCallsIHMShare interface.
- * This class is responsible for handling communication calls related to the IHMShare interface.
+ * This class is responsible for handling communication calls related to the IHMShare interface
+ *
+ * @author Myriam, Eliott
+ * @version 1.0
  */
 public class IHMShareCallsComm implements InterfaceIHMShareCallsComm {
 
     private static final System.Logger logger = System.getLogger(IHMShareCallsComm.class.getName());
 
-    private final CommClientController commClientController;
+    private final CommClientController comm_client_controller;
 
-    // Constructor, takes in the comm client controller
-    public IHMShareCallsComm(CommClientController commClientController) {
-        this.commClientController = commClientController;
+    /**
+     * @param comm_client_controller the client controller
+     */
+    public IHMShareCallsComm(CommClientController comm_client_controller) {
+        this.comm_client_controller = comm_client_controller;
     }
 
     @Override
     public void addComment(Comment comment, UserLight owner) {
         ClientMessage message = new AddCommentMessage(comment);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void editComment(Comment comment, UserLight owner) {
         ClientMessage message = new EditCommentMessage(comment);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void deleteComment(Comment comment, UserLight owner) {
         ClientMessage message = new DeleteCommentMessage(comment);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void addRating(Rating rating, UserLight owner) {
         ClientMessage message = new AddRatingMessage(rating);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void editRating(Rating rating, UserLight owner) {
         ClientMessage message = new EditRatingMessage(rating);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
     public void deleteRating(Rating rating, UserLight owner) {
         ClientMessage message = new DeleteRatingMessage(rating);
-        commClientController.client_connections_manager.sendToClient(owner.getUuid(), message);
+        comm_client_controller.client_connections_manager.sendToClient(owner.getUuid(), message);
     }
 
     @Override
-    public void askVideo(UUID videoId, UUID ownerId) {
-        if (videoId == null || ownerId == null) {
+    public void askVideo(UUID video_id, UUID owner_id) {
+        if (video_id == null || owner_id == null) {
             logger.log(ERROR, "Cannot download a video without its id or its owner");
             return;
         }
-        commClientController.requestVideoDownloadFromClient(videoId, ownerId);
+        comm_client_controller.requestVideoDownloadFromClient(video_id, owner_id);
     }
-
-    
 }
