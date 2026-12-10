@@ -7,17 +7,20 @@ import common.dataclasses.UserLight;
 import common.interfaces.comm.InterfaceIHMMainCallsComm;
 
 /**
- * Implementation of the InterfaceCommCallsIHMMain interface.
- * This class is responsible for handling communication calls related to the IHMMain interface.
+ * Implementation of the InterfaceIHMMainCallsComm interface:
+ * the calls of the IHM Main module to the communication module.
+ *
+ * @author Eliott Thomann
+ * @version 1.0
  */
 public class IHMMainCallsComm implements InterfaceIHMMainCallsComm {
+    private final CommClientController comm_client_controller;
 
-    @SuppressWarnings("unused")
-    private final CommClientController commClientController;
-
-    // Constructor, takes in the comm client controller
-    public IHMMainCallsComm(CommClientController commClientController) {
-        this.commClientController = commClientController;
+    /**
+     * @param comm_client_controller the client controller to which the calls are forwarded
+     */
+    public IHMMainCallsComm(CommClientController comm_client_controller) {
+        this.comm_client_controller = comm_client_controller;
     }
 
     /**
@@ -26,7 +29,7 @@ public class IHMMainCallsComm implements InterfaceIHMMainCallsComm {
      */
     @Override
     public void closeSession() {
-        commClientController.closeServerConnection();
+        comm_client_controller.closeServerConnection();
     }
 
     @Override
@@ -40,6 +43,4 @@ public class IHMMainCallsComm implements InterfaceIHMMainCallsComm {
         // TODO Auto-generated method stub
         throw new UnsupportedOperationException("Unimplemented method 'askDelete'");
     }
-
-    
 }

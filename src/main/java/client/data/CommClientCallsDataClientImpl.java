@@ -44,8 +44,8 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             throw new AccessDeniedException("Access denied to video " + video_id);
         }
         Map<UUID, VideoFull> uploaded_videos = data_client_core.getUser().getUploadedVideos();
-        if (uploaded_videos == null || !uploaded_videos.containsKey(video_id)) {
-            throw new AccessDeniedException("Unknown video " + video_id);
+        if (uploaded_videos == null || !uploaded_videos.containsKey(video_id)  || !data_client_core.getUser().isShared(video_id)) {
+            throw new AccessDeniedException("Unknown or not shared video " + video_id);
         }
         return uploaded_videos.get(video_id);
     }
@@ -66,7 +66,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param comment The comment object to be added.
      */
     public void addComment(Comment comment){
-        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
+        VideoFull video_full = data_client_core.getSharedVideoById(comment.getVideoId());
         if(video_full != null){
             video_full.addComment(comment);
             data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
@@ -81,7 +81,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param comment The comment object containing updated data.
      */
     public void editComment(Comment comment){
-        VideoFull video_full = data_client_core.getVideoById(comment.getVideoId());
+        VideoFull video_full = data_client_core.getSharedVideoById(comment.getVideoId());
         if(video_full != null){
             Comment old_comment = video_full.editComment(comment);
             if(old_comment == null){
@@ -99,7 +99,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param rating The rating object to be added.
      */
     public void addRating(Rating rating){
-        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
+        VideoFull video_full = data_client_core.getSharedVideoById(rating.getVideoId());
         if(video_full != null){
             video_full.addRating(rating);
             data_client_core.getProfileSaver().saveProfile(data_client_core.getUser());
@@ -114,7 +114,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param rating The rating object containing updated data.
      */
     public void editRating(Rating rating){
-        VideoFull video_full = data_client_core.getVideoById(rating.getVideoId());
+        VideoFull video_full = data_client_core.getSharedVideoById(rating.getVideoId());
         if(video_full != null){
             Rating old_rating = video_full.editRating(rating);
             if(old_rating == null){
@@ -133,7 +133,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param author_uid The UUID of the comment's author.
      */
     public void deleteComment(UUID video_id, UUID author_uid){
-        VideoFull video_full = data_client_core.getVideoById(video_id);
+        VideoFull video_full = data_client_core.getSharedVideoById(video_id);
         if(video_full != null){
             Comment comment = video_full.deleteComment(author_uid);
             if(comment == null){
@@ -152,7 +152,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
      * @param author_uid The UUID of the rating's author.
      */
     public void deleteRating(UUID video_id, UUID author_uid){
-        VideoFull video_full = data_client_core.getVideoById(video_id);
+        VideoFull video_full = data_client_core.getSharedVideoById(video_id);
         if(video_full != null){
             Rating rating = video_full.deleteRating(author_uid);
             if(rating == null){
@@ -219,10 +219,13 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         // Recover the video object thanks to video_id
         VideoFull v;
         try {
-            v = data_client_core.getUser().getUploadedVideos().get(video_id);
+            v = data_client_core.getSharedVideoById(video_id);
         }
         catch (Exception e){
             throw new RuntimeException(e);
+        }
+        if (v == null) {
+            throw new IllegalArgumentException("askVideo : unknown or not shared video " + video_id);
         }
 
         // Check is path format is supported
@@ -346,16 +349,33 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
             throw new RuntimeException(e);
         }
 
-        // New path for the mp4
-        String output_file_path = Path.of(ProfileSaver.user_dir, deserialized_video.getSharedInfo().getTitle() + "." + deserialized_video.getVideoFormat()).toString();
+        UserFull current_user = data_client_core.getUser();
+        Path videos_dir = data_client_core.getProfileSaver().getUserVideosDirectory(current_user);
 
-        // Creation of the corresponding VideoLight object with new UUID and new owner
+        // Keep original video UUID and owner so downloaded videos remain identifiable across sessions
+        VideoLight original_info = deserialized_video.getSharedInfo();
+        UUID saved_video_id = original_info != null && original_info.getVideoId() != null
+                ? original_info.getVideoId()
+                : UUID.randomUUID();
+        Path output_path = videos_dir.resolve(saved_video_id + "." + deserialized_video.getVideoFormat());
+        String output_file_path = output_path.toString();
+
+        try {
+            Files.createDirectories(videos_dir);
+            Files.write(output_path, mp4_bytes);
+        } catch (IOException e) {
+            throw new RuntimeException(e);
+        }
+
+        UserLight video_owner = original_info != null && original_info.getOwner() != null
+                ? original_info.getOwner()
+                : current_user.getSharedInfo();
         VideoLight saved_video = new VideoLight(
-                UUID.randomUUID(),
-                data_client_core.getUser().getSharedInfo(),
-                deserialized_video.getSharedInfo().getTitle(),
-                deserialized_video.getSharedInfo().getCreator(),
-                deserialized_video.getSharedInfo().getTags()
+                saved_video_id,
+                video_owner,
+                original_info != null ? original_info.getTitle() : null,
+                original_info != null ? original_info.getCreator() : null,
+                original_info != null ? original_info.getTags() : null
         );
 
         // Creation of new VideoFull object from deserialized one and VideoLight new object
@@ -367,23 +387,9 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
                 deserialized_video.getComments()
         );
 
-        data_client_core.saveLocally(saved_video_full);
-
-        // Deserialization and saving of the mp4
-        FileOutputStream fos;
-        try {
-            fos = new FileOutputStream(output_file_path);
-        }
-        catch (FileNotFoundException e){
-            throw new RuntimeException(e);
-        }
-        try {
-            fos.write(mp4_bytes);
-            fos.close();
-        }
-        catch (IOException e){
-            throw new RuntimeException(e);
-        }
+        // Keep downloaded video out of shared_videos so it is not re-shared on next login
+        current_user.addUploadedVideo(saved_video_id, saved_video_full);
+        data_client_core.getProfileSaver().saveProfile(current_user);
 
         return saved_video;
     }

@@ -8,6 +8,9 @@ import server.communication.CommServerController;
 /**
  * Client-to-server message sent when a user shares a video.
  * The server updates the data server, then notifies the other clients.
+ *
+ * @author Valentine
+ * @version 1.0
  */
 public class ShareVideoMessage implements ServerMessage {
     private final VideoLight video;
@@ -25,7 +28,7 @@ public class ShareVideoMessage implements ServerMessage {
      */
     @Override
     public void handle(CommServerController controller, ActiveClient sender) {
-        controller.interfaceCommServerCallsDataServer.updateIndex(video);
+        controller.interface_comm_server_calls_data_server.updateIndex(video);
         controller.broadcastVideoShared(sender, video);
     }
 }

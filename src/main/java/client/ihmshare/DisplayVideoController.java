@@ -1,5 +1,6 @@
 package client.ihmshare;
 
+import java.io.ByteArrayInputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -29,6 +30,8 @@ import javafx.scene.image.Image;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.ImagePattern;
+import javafx.scene.shape.Circle;
 
 /**
  * Controller of the video detail view: screens 05 (not downloaded), 05b (downloaded)
@@ -53,6 +56,8 @@ public class DisplayVideoController extends ShareController {
     private Label title_label;
     @FXML
     private Label info_label;
+    @FXML
+    private Label owner_avatar;
     @FXML
     private Hyperlink owner_link;
     @FXML
@@ -112,10 +117,6 @@ public class DisplayVideoController extends ShareController {
                 data.sendDetailsRequest(video.getVideoId());
             }
         }
-        if (video_full == null) {
-            // downloaded during the session but not known by Data (yet)
-            video_full = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        }
         initMyReview();
         refreshView();
     }
@@ -130,10 +131,12 @@ public class DisplayVideoController extends ShareController {
                 || !video.getVideoId().equals(video_details.getSharedInfo().getVideoId())) {
             return; // details of another video, the user has already left
         }
-        VideoFull downloaded = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        if (video_details.getFilePath() == null && downloaded != null) {
-            video_details.setFilePath(downloaded.getFilePath()); // keep the local copy
-        }
+        // The file path sent by the owner is a path on the owner's machine: it must never be used
+        // here, otherwise the video looks downloaded (and playable) without being downloaded
+        // (e.g. two clients on the same computer). Only the local copy stored by Data, if any, is kept.
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        VideoFull downloaded = data == null ? null : data.getVideo(video);
+        video_details.setFilePath(downloaded != null ? downloaded.getFilePath() : null);
         video_full = video_details;
         initMyReview();
         refreshView();
@@ -171,6 +174,9 @@ public class DisplayVideoController extends ShareController {
         title_label.setText(video.getTitle());
         info_label.setText(infoText(video));
         UserLight owner = video.getOwner();
+        if (owner_avatar != null) {
+            applyAvatar(owner_avatar, owner, 34);
+        }
         owner_link.setText(owner != null ? owner.getPseudo() : "Inconnu·e");
         // TODO: open the user detail (11) of IHM-Main when an interface allows it
 
@@ -297,7 +303,7 @@ public class DisplayVideoController extends ShareController {
         }
         text.setWrapText(true);
 
-        HBox row = new HBox(12, avatar(), new VBox(2, title, text));
+        HBox row = new HBox(12, avatar(user), new VBox(2, title, text));
         row.getStyleClass().add("list-row");
         return row;
     }
@@ -343,7 +349,7 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private void rateVideo() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShareCallsComm comm = communicationCalls();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         if (selected_rating == 0) {
             showError("Choisissez une note entre 1 et 5 étoiles.");
             return;
@@ -366,7 +372,7 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private void commentVideo() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShareCallsComm comm = communicationCalls();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         String text = comment_field.getText().strip();
         if (text.isEmpty()) {
             return;
@@ -395,7 +401,7 @@ public class DisplayVideoController extends ShareController {
     /** "Supprimer" on "Mon avis" (sequences "Suppression commentaire" and "Suppression note"). */
     private void deleteMyReview() {
         UserLight me = getCurrentUser();
-        InterfaceIHMShareCallsComm comm = communicationCalls();
+        InterfaceIHMShareCallsComm comm = core.getInterfaceFromCommunication();
         if (me == null || comm == null) {
             showError("La suppression n'est pas disponible pour le moment.");
             return;
@@ -468,13 +474,13 @@ public class DisplayVideoController extends ShareController {
     }
 
 
+
     /**
      * Getter for ratings
-     * 
+     *
      * @return (Map<UUID, Rating>) list of ratings
      */
     private Map<UUID, Rating> getRatings() {
-
         if (video_full == null) {
             return new HashMap<>();
         }
@@ -552,14 +558,36 @@ public class DisplayVideoController extends ShareController {
     /**
      * Create an avatar
      * 
+     * @param user (UserLight) user whose avatar is displayed
      * @return (Label) fxml object corresponding to the avatar
      */
-    private static Label avatar() {
+    private static Label avatar(UserLight user) {
         Label avatar = new Label();
         avatar.getStyleClass().add("avatar");
         avatar.setMinSize(32, 32);
         avatar.setPrefSize(32, 32);
+        applyAvatar(avatar, user, 32);
         return avatar;
+    }
+
+    private static void applyAvatar(Label label, UserLight user, double size) {
+        if (user != null && user.getAvatarBytes() != null && user.getAvatarBytes().length > 0) {
+            Image image = new Image(new ByteArrayInputStream(user.getAvatarBytes()));
+            if (!image.isError()) {
+                Circle circle = new Circle((size - 2) / 2.0);
+                circle.setFill(new ImagePattern(image));
+                label.setText("");
+                label.setGraphic(circle);
+                return;
+            }
+        }
+        label.setGraphic(null);
+        String pseudo = user == null ? null : user.getPseudo();
+        if (pseudo != null && !pseudo.isBlank()) {
+            label.setText(pseudo.substring(0, Math.min(2, pseudo.length())).toUpperCase());
+        } else {
+            label.setText("?");
+        }
     }
 
     /**

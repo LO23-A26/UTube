@@ -3,6 +3,7 @@ package client.ihmshare;
 import common.dataclasses.VideoFull;
 import common.interfaces.IHMShare.InterfaceCommunicationCallsIHMShare;
 import javafx.application.Platform;
+import javafx.scene.control.Alert;
 
 /**
  * Implementation of the Communication calls IHM Share Interface.
@@ -13,7 +14,7 @@ import javafx.application.Platform;
  */
 public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCallsIHMShare {
 
-    private IHMShareCore core;
+    private final IHMShareCore core;
 
     /**
      * Class constructor. Keep a pointer to IHMShareCore object
@@ -47,5 +48,22 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     @Override
     public void downloadDone(String video_path) {
         Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path));
+    }
+
+    /**
+     * Information that the owner refused the download (access denied, error 403)
+     *
+     * @param error (String) error sent back by the owner
+     */
+    @Override
+    public void printError(String error) {
+        String message = (error == null || error.isBlank())
+                ? "Votre commentaire ou votre note n'a pas pu être enregistré."
+                : error;
+        Platform.runLater(() -> {
+            Alert alert = new Alert(Alert.AlertType.ERROR, message);
+            alert.setHeaderText(null);
+            alert.showAndWait();
+        });
     }
 }

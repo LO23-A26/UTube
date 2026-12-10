@@ -15,44 +15,56 @@ import java.util.concurrent.Executors;
 /**
  * Service that listens for peer-to-peer connections from the other clients
  * Gives the client its own listening port on which the other clients can connect directly
+ *
+ * @author team Communication
+ * @version 1.0
  */
 public class ClientListeningService extends Thread {
     
     private static final System.Logger logger = System.getLogger(ClientListeningService.class.getName());
 
-    private final CommClientController clientController; 
-    private ServerSocket listeningSocket;
+    private final CommClientController client_controller;
+    private ServerSocket listening_socket;
 
-    // constructor
-    public ClientListeningService(CommClientController clientController) {
-        this.clientController = clientController;
+    /**
+     * @param client_controller the client controller, which handles the connections received
+     */
+    public ClientListeningService(CommClientController client_controller) {
+        this.client_controller = client_controller;
         this.setName("client-listening-service");
         this.setDaemon(true);
     }
 
     /**
-     * Opens the listening socket, then starts accepting the connections of the other clients and returns the port to which the client listens
+     * Opens the listening socket, then starts accepting the connections of the other clients
+     *
+     * @return the port on which the client listens for the other clients
+     * @throws IOException if the listening socket cannot be opened
      */
     public int startListening() throws IOException {
-        listeningSocket = new ServerSocket(0);
+        listening_socket = new ServerSocket(0);
         start();
-        logger.log(INFO, "[ClientListeningService] Listening for the other clients on port {0}", getPort());
+        logger.log(INFO, "Listening for the other clients on port {0}", getPort());
         return getPort();
     }
 
-    // returns -1 if the service has not started
+    /**
+     * @return the port on which the client listens, or -1 if the service has not started
+     */
     public int getPort() {
-        return listeningSocket == null ? -1 : listeningSocket.getLocalPort();
+        return listening_socket == null ? -1 : listening_socket.getLocalPort();
     }
 
 
-    // thread execution main loop
+    /**
+     * Main loop of the thread: accepts the connections of the other clients
+     */
     @Override
     public void run(){
         try (ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor()) {
-            while (!listeningSocket.isClosed()) {
-                Socket peerSocket = listeningSocket.accept(); // blocks until another client connects
-                executor.submit(() -> handleConnection(peerSocket));
+            while (!listening_socket.isClosed()) {
+                Socket peer_socket = listening_socket.accept(); // blocks until another client connects
+                executor.submit(() -> handleConnection(peer_socket));
             }
         } catch (SocketException ex) {
             logger.log(ERROR, "Stopped listening for the other clients", ex);
@@ -95,16 +107,18 @@ public class ClientListeningService extends Thread {
 
         // Adding streams and socket to the RemoteClient object in the manager
         // And starts the listening thread for the remoteClient
-        clientController.clientConnectionsManager.receiveConnectionFromClient(uuid, socket, reader, writer);
+        client_controller.client_connections_manager.receiveConnectionFromClient(uuid, socket, reader, writer);
     }
 
-    // Closing the listening socket
+    /**
+     * Stops listening for the other clients by closing the listening socket
+     */
     public void stopListening() {
-        if (listeningSocket == null) {
+        if (listening_socket == null) {
             return; // the service was never started
         }
         try {
-            listeningSocket.close();
+            listening_socket.close();
         } catch (IOException ex) {
             logger.log(ERROR, "Error while closing the listening socket:", ex);
         }

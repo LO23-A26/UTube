@@ -1,6 +1,8 @@
 package common.interfaces.data;
 
 import common.dataclasses.*;
+
+import java.io.IOException;
 import java.util.UUID;
 import java.util.List;
 import java.util.Set;
@@ -19,7 +21,7 @@ public interface InterfaceIhmMainCallsDataClient {
      *
      * @param destination_path The string path where data should be exported.
      */
-    public void exportProfileData(String destination_path);
+    public void exportProfileData(String destination_path) throws IOException;
 
     /**
      * Imports profile data from a specified path.
@@ -136,7 +138,7 @@ public interface InterfaceIhmMainCallsDataClient {
     /**
      * Searches for shared videos based on specific criteria.
      *
-     * @param title The title or partial title of the video.
+     * @param title Free text searched in the title, the creator, the owner pseudo and the tags.
      * @param creator The creator of the video.
      * @param tags A set of tags associated with the video.
      * @return A list of matching VideoLight objects.

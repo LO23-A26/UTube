@@ -7,10 +7,16 @@ import common.dataclasses.communication.ClientMessage;
 
 /**
  * Message sent by the client of the owner of a video to the client that asked for its details
+ *
+ * @author Myriam, Eliott
+ * @version 1.0
  */
 public class VideoDetailsResponseMessage implements ClientMessage {
     private final VideoFull details;
 
+    /**
+     * @param details the details of the video (comments, ratings, etc)
+     */
     public VideoDetailsResponseMessage(VideoFull details) {
         this.details = details;
     }
@@ -23,7 +29,7 @@ public class VideoDetailsResponseMessage implements ClientMessage {
     @Override
     public void handle(CommClientController controller) {
         if (details != null) {
-            controller.interfaceCommIHMShare.displayVideoDetails(details);
+            controller.interface_comm_ihm_share.displayVideoDetails(details);
         } else {
             throw new IllegalStateException("Received null details in VideoDetailsResponseMessage");
         }

@@ -3,7 +3,9 @@ package client.ihmmain;
 import common.dataclasses.UserFull;
 import common.dataclasses.UserLight;
 import common.interfaces.data.InterfaceIhmMainCallsDataClient;
+import javafx.concurrent.Task;
 import javafx.fxml.FXML;
+import javafx.scene.control.Button;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
@@ -11,9 +13,11 @@ import javafx.scene.control.TextField;
 import javafx.scene.image.Image;
 import javafx.scene.paint.ImagePattern;
 import javafx.scene.shape.Circle;
+import javafx.stage.DirectoryChooser;
 import javafx.stage.FileChooser;
 
 import java.io.File;
+import java.io.IOException;
 import java.time.LocalDate;
 
 /**
@@ -43,16 +47,17 @@ public class ProfileController extends Controller {
     @FXML
     private Label error_label;
 
+    @FXML
+    private Button export_profile_button;
+
     /** Local profile given by Data, edited then sent back to Data. Null if Data does not provide it. */
     private UserFull profile;
 
     private String avatar_path;
 
-    @Override
-    public void refreshView() {
-        error_label.setVisible(false);
-        password_field.clear();
-
+    /** Called by the FXMLLoader once the view is loaded: fills the fields with the local profile. */
+    @FXML
+    private void initialize() {
         InterfaceIhmMainCallsDataClient data = viewManager.getIData();
         profile = data == null ? null : data.getUser();
         if (profile == null) {
@@ -158,6 +163,44 @@ public class ProfileController extends Controller {
     private void displayError(String message) {
         error_label.setText(message);
         error_label.setVisible(true);
+    }
+
+    /** On click on Exporter le profil */
+    @FXML
+    private void exportProfile() {
+        InterfaceIhmMainCallsDataClient data = viewManager.getIData();
+        if (data == null) {
+            displayError("Le service d'export de profil est indisponible.");
+            return;
+        }
+
+        // Choose the folder where Data creates the archive of the profile
+        DirectoryChooser directory_chooser = new DirectoryChooser();
+        directory_chooser.setTitle("Exporter le profil");
+        File destination = directory_chooser.showDialog(pseudo_field.getScene().getWindow());
+        if (destination == null) return; // cancelled by the user
+
+        // Data saves then zips the profile: run it off the JavaFX thread so the window does not freeze
+        Task<Void> request = new Task<>() {
+            @Override protected Void call() throws IOException {
+                data.exportProfileData(destination.getAbsolutePath());
+                return null;
+            }
+        };
+        request.setOnSucceeded(event -> {
+            export_profile_button.setDisable(false);
+            error_label.setText("Profil exporté.");
+            error_label.setVisible(true);
+        });
+        request.setOnFailed(event -> {
+            export_profile_button.setDisable(false);
+            displayError("Impossible d'exporter le profil.");
+        });
+        export_profile_button.setDisable(true);
+        error_label.setVisible(false);
+        Thread worker = new Thread(request, "ihm-main-profile-export");
+        worker.setDaemon(true);
+        worker.start();
     }
 
     /**
