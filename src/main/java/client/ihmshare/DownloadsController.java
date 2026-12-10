@@ -1,0 +1,63 @@
+package client.ihmshare;
+
+import common.dataclasses.VideoFull;
+import common.dataclasses.VideoLight;
+import common.interfaces.data.InterfaceIhmShareCallsDataClient;
+import javafx.fxml.FXML;
+import javafx.scene.control.Button;
+import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+
+/**
+ * Controller of the "Mes téléchargements" screen (07).
+ *
+ * @author IHM-Share
+ * @version 1.0
+ */
+public class DownloadsController extends ShareController {
+
+    public static final String VIEW = "/client/ihmshare/downloads-view.fxml";
+
+    @FXML
+    private VBox videos_box;
+    @FXML
+    private Label empty_label;
+
+    @Override
+    public void refreshView() {
+        if (core == null) {
+            return;
+        }
+        // The downloaded videos are stored in the profile by Data
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        List<VideoLight> videos = data == null ? List.of() : data.getDownloadedVideos();
+        videos_box.getChildren().clear();
+        for (VideoLight video : videos) {
+            Button share_button = new Button("Re-partager");
+            share_button.setOnAction(event -> shareAgain(video));
+            String uploader = video.getOwner() != null ? video.getOwner().getPseudo() : "";
+            videos_box.getChildren().add(videoRow(video.getTitle(), uploader,
+                    () -> core.openVideo(video), share_button));
+        }
+        empty_label.setVisible(videos.isEmpty());
+        empty_label.setManaged(videos.isEmpty());
+    }
+
+    /** "Re-partager": opens the screen 09 with the file of the downloaded video. */
+    private void shareAgain(VideoLight video) {
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        VideoFull local_video = data == null ? null : data.getVideo(video);
+        if (local_video == null || local_video.getFilePath() == null
+                || !Files.exists(Path.of(local_video.getFilePath()))) {
+            showError("Le fichier de cette vidéo est introuvable.");
+            return;
+        }
+        AddVideoController add_video = core.changeContent(AddVideoController.VIEW);
+        core.setControllerAddVideo(add_video);
+        add_video.prefill(local_video);
+    }
+}
