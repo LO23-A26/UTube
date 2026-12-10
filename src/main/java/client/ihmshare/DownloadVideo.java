@@ -1,9 +1,8 @@
 package client.ihmshare;
 
-import java.util.ArrayDeque;
 import java.util.ArrayList;
-import java.util.Deque;
 import java.util.HashMap;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -41,8 +40,8 @@ public class DownloadVideo {
     }
 
     private final IHMShareCore core;
-    /** Videos asked to Communication, in the order of the requests. */
-    private final Deque<VideoLight> pending = new ArrayDeque<>();
+    /** Videos asked to Communication, by video id. */
+    private final Map<UUID, VideoLight> pending = new LinkedHashMap<>();
     /** Videos downloaded during the session, by video id, in the order of the downloads. */
     private final Map<UUID, VideoFull> downloaded = new LinkedHashMap<>();
 
@@ -69,14 +68,26 @@ public class DownloadVideo {
         if (isPending(video.getVideoId())) {
             return Request.ALREADY_PENDING;
         }
-        pending.addLast(video);
+        pending.put(video.getVideoId(), video);
         try {
             comm.askVideo(video.getVideoId(), video.getOwner().getUuid());
         } catch (RuntimeException e) {
-            pending.removeLastOccurrence(video);
+            pending.remove(video.getVideoId());
             return Request.UNAVAILABLE;
         }
         return Request.SENT;
+    }
+
+    /**
+     * @deprecated no video id given: matches the oldest pending download.
+     *             Use {@link #downloadDone(UUID, String)}.
+     */
+    @Deprecated
+    public void downloadDone(String video_path) {
+        Iterator<UUID> oldest = pending.keySet().iterator(); // LinkedHashMap: insertion order
+        if (oldest.hasNext()) {
+            downloadDone(oldest.next(), video_path);
+        }
     }
 
     /**
@@ -84,24 +95,24 @@ public class DownloadVideo {
      * "Mes téléchargements" and the opened screens are refreshed
      *
      * @param video_path (String) local path of the downloaded video
-     * @param videoId (UUID) ID of the downloaded video
+     * @param video_id (UUID) local path of the downloaded video
      */
-    public void downloadDone(String video_path, UUID videoId) {
-        VideoLight video = pending.pollFirst();
+    public void downloadDone(UUID video_id, String video_path) {
+        VideoLight video = pending.remove(video_id);
         if (video == null) {
             return; // no request in progress: unexpected answer
         }
-        VideoFull video_full = downloaded.get(video.getVideoId());
+        VideoFull video_full = downloaded.get(video_id);
         if (video_full == null) {
             video_full = new VideoFull(video, video_path, null, new HashMap<>(), new HashMap<>());
-            downloaded.put(video.getVideoId(), video_full);
+            downloaded.put(video_id, video_full);
         } else {
             video_full.setFilePath(video_path);
         }
 
         DisplayVideoController display = core.getControllerDisplayVideo();
         if (display != null) {
-            display.downloadDone(video.getVideoId(), video_path);
+            display.downloadDone(video_id, video_path);
         }
         DownloadsController downloads = core.getControllerDownloads();
         if (downloads != null) {
@@ -110,13 +121,14 @@ public class DownloadVideo {
     }
 
     /**
-     * Answer of Communication: the owner refused the oldest pending download (error 403).
+     * Answer of Communication: the owner refused the pending download (error 403).
      * The request is dropped and the user is informed
      *
-     * @param error (Exception) error sent back by the owner
+     * @param video_id (UUID) id of the refused video
+     * @param error (String) error message sent back by the owner
      */
-    public void accessDenied(Exception error) {
-        VideoLight video = pending.pollFirst();
+    public void downloadFailed(UUID video_id, String error) {
+        VideoLight video = pending.remove(video_id);
         if (video == null) {
             return; // no request in progress: unexpected answer
         }
@@ -125,7 +137,7 @@ public class DownloadVideo {
             display.refreshView(); // the "Télécharger" button is enabled again
         }
         Alert alert = new Alert(Alert.AlertType.ERROR,
-                "Le ou la propriétaire de « " + video.getTitle() + " » vous a refusé l'accès à cette vidéo.");
+                    "Le téléchargement de « " + video.getTitle() + " » a échoué : " + error);
         alert.setHeaderText("Téléchargement refusé");
         alert.show();
     }
@@ -135,7 +147,7 @@ public class DownloadVideo {
      * @return (boolean) true if a download of this video is in progress
      */
     public boolean isPending(UUID video_id) {
-        return pending.stream().anyMatch(video -> video.getVideoId().equals(video_id));
+        return pending.containsKey(video_id);
     }
 
     /**
@@ -165,10 +177,5 @@ public class DownloadVideo {
      */
     public VideoFull removeDownloaded(UUID video_id) {
         return downloaded.remove(video_id);
-    }
-
-    public Object downloadFailed(String error, UUID videoId) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'downloadFailed'");
     }
 }

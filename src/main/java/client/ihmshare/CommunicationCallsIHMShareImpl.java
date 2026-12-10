@@ -45,31 +45,29 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     /**
      * Information that the download is done
      *
+     * @param video_id (UUID) id of the downloaded video
      * @param video_path (String) local path of the downloaded video
-     * @param videoId (UUID) ID of the downloaded video
      */
-    @Override 
-    public void downloadDone(String video_path, UUID videoId) {
-        Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path, videoId));
+    @Override
+    public void downloadDone(UUID video_id, String video_path) {
+        Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_id, video_path));
     }
 
-
-    /**    
-     * Information that the download failed
-     * @param error (String) error sent back by the owner
-     * @param videoId (UUID) ID of the video for which the download failed
+    /**
+     * Information that the download of a video failed
+     *
+     * @param video_id (UUID) id of the video
+     * @param error    (String) error message, may be null
      */
-
     @Override
-    public void downloadFailed(String error, UUID videoId) {
-        Platform.runLater(() -> core.getDownloadVideo().downloadFailed(error, videoId));
+    public void downloadFailed(UUID video_id, String error) {
+        Platform.runLater(() -> core.getDownloadVideo().downloadFailed(video_id, error));
     }
 
     /**
      * Information that the owner refused the download (access denied, error 403)
      *
      * @param error (String) error sent back by the owner
-     * @param videoId (UUID) ID of the video for which the download was refused
      */
     @Override
     public void printError(String error) {
