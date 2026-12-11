@@ -54,6 +54,19 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     }
 
     /**
+     * Information that the download is done (old version, without the video id):
+     * matched with the oldest pending download 
+     *
+     * @param video_path (String) local path of the downloaded video
+     * @deprecated kept until Communication uses {@link #downloadDone(UUID, String)}
+     */
+    @Override
+    @Deprecated
+    public void downloadDone(String video_path) {
+        Platform.runLater(() -> core.getDownloadVideo().downloadDone(video_path));
+    }
+
+    /**
      * Information that the download of a video failed
      *
      * @param video_id (UUID) id of the video

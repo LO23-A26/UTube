@@ -28,6 +28,16 @@ public interface InterfaceCommunicationCallsIHMShare {
    public void downloadDone(UUID video_id,String video_path);
 
     /**
+     * Information that the download is done (old version, without the video id):
+     * answer of the oldest download asked with askVideo that has not been answered yet
+     *
+     * @param video_path (String) local path of the downloaded video
+     * @deprecated kept until Communication uses {@link #downloadDone(UUID, String)}
+     */
+    @Deprecated
+    public void downloadDone(String video_path);
+
+    /**
      * Information that the download of a video failed
      *
      * @param video_id (UUID) id of the video
