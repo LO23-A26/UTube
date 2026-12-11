@@ -389,6 +389,7 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
 
         // Keep downloaded video out of shared_videos so it is not re-shared on next login
         current_user.addUploadedVideo(saved_video_id, saved_video_full);
+        data_client_core.shareVideo(saved_video_id);
         data_client_core.getProfileSaver().saveProfile(current_user);
 
         return saved_video;
