@@ -153,7 +153,7 @@ class ClientDownloadVideoTest {
         assertArrayEquals(video_bytes, bytes_captor.getValue());
 
         // Bob's IHM Share is told where the video was saved and which video it is
-        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadDone(DOWNLOADED_VIDEO_PATH, anna_video.getVideoId());
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadDone(anna_video.getVideoId(), DOWNLOADED_VIDEO_PATH);
     }
 
     /**
@@ -167,7 +167,7 @@ class ClientDownloadVideoTest {
         bob_client.getIhmShareCallsComm().askVideo(anna_video.getVideoId(), anna_light.getUuid());
 
         verify(anna_data_mock, timeout(TIMEOUT_MS)).askVideo(eq(anna_video.getVideoId()), eq(bob_light.getUuid()));
-        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(any(), eq(anna_video.getVideoId()));
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(eq(anna_video.getVideoId()), any());
         verify(bob_data_mock, never()).saveVideo(any());
         verify(bob_ihm_share_mock, never()).downloadDone(any(), any());
     }
@@ -190,7 +190,7 @@ class ClientDownloadVideoTest {
         anna_client.server_connection.disconnect();
 
         // Bob's IHM Share is told that the download failed
-        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(any(), eq(anna_video.getVideoId()));
+        verify(bob_ihm_share_mock, timeout(TIMEOUT_MS)).downloadFailed(eq(anna_video.getVideoId()), any());
 
         // the video sent late by Anna's client is ignored
         verify(bob_data_mock, after(3000).never()).saveVideo(any());

@@ -195,7 +195,7 @@ public class CommClientController {
         if (pending_downloads.remove(video_id) == null) {
             return;
         }
-        interface_comm_ihm_share.downloadDone(video_path, video_id);
+        interface_comm_ihm_share.downloadDone(video_id,video_path);
     }
 
     /**
@@ -209,7 +209,7 @@ public class CommClientController {
             return;
         }
         logger.log(INFO, "Download of video {0} failed: {1}", video_id, error);
-        interface_comm_ihm_share.downloadFailed(error, video_id);
+        interface_comm_ihm_share.downloadFailed(video_id, error);
     }
 
     /**
