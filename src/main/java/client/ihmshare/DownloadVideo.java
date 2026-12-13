@@ -1,7 +1,8 @@
 package client.ihmshare;
 
-import java.util.ArrayDeque;
-import java.util.Deque;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import common.dataclasses.VideoLight;
@@ -35,8 +36,8 @@ public class DownloadVideo {
     }
 
     private final IHMShareCore core;
-    /** Videos asked to Communication, in the order of the requests. */
-    private final Deque<VideoLight> pending = new ArrayDeque<>();
+    /** Videos asked to Communication, by video id. */
+    private final Map<UUID, VideoLight> pending = new LinkedHashMap<>();
 
     /**
      * Class constructor. Keep a pointer to IHMShareCore object
@@ -61,30 +62,43 @@ public class DownloadVideo {
         if (isPending(video.getVideoId())) {
             return Request.ALREADY_PENDING;
         }
-        pending.addLast(video);
+        pending.put(video.getVideoId(), video);
         try {
             comm.askVideo(video.getVideoId(), video.getOwner().getUuid());
         } catch (RuntimeException e) {
-            pending.removeLastOccurrence(video);
+            pending.remove(video.getVideoId());
             return Request.UNAVAILABLE;
         }
         return Request.SENT;
     }
 
     /**
+     * @deprecated no video id given: matches the oldest pending download.
+     *             Use {@link #downloadDone(UUID, String)}.
+     */
+    @Deprecated
+    public void downloadDone(String video_path) {
+        Iterator<UUID> oldest = pending.keySet().iterator(); // LinkedHashMap: insertion order
+        if (oldest.hasNext()) {
+            downloadDone(oldest.next(), video_path);
+        }
+    }
+
+    /**
      * Answer of Communication: the oldest pending download is done (the video is already
      * saved in the profile by Data). The opened screens are refreshed
      *
+     * @param video_id (UUID) local path of the downloaded video
      * @param video_path (String) local path of the downloaded video
      */
-    public void downloadDone(String video_path) {
-        VideoLight video = pending.pollFirst();
+    public void downloadDone(UUID video_id, String video_path) {
+        VideoLight video = pending.remove(video_id);
         if (video == null) {
             return; // no request in progress: unexpected answer
         }
         DisplayVideoController display = core.getControllerDisplayVideo();
         if (display != null) {
-            display.downloadDone(video.getVideoId(), video_path);
+            display.downloadDone(video_id, video_path);
         }
         DownloadsController downloads = core.getControllerDownloads();
         if (downloads != null) {
@@ -93,13 +107,14 @@ public class DownloadVideo {
     }
 
     /**
-     * Answer of Communication: the owner refused the oldest pending download (error 403).
+     * Answer of Communication: the owner refused the pending download (error 403).
      * The request is dropped and the user is informed
      *
-     * @param error (Exception) error sent back by the owner
+     * @param video_id (UUID) id of the refused video
+     * @param error (String) error message sent back by the owner
      */
-    public void accessDenied(Exception error) {
-        VideoLight video = pending.pollFirst();
+    public void downloadFailed(UUID video_id, String error) {
+        VideoLight video = pending.remove(video_id);
         if (video == null) {
             return; // no request in progress: unexpected answer
         }
@@ -108,8 +123,8 @@ public class DownloadVideo {
             display.refreshView(); // the "Télécharger" button is enabled again
         }
         Alert alert = new Alert(Alert.AlertType.ERROR,
-                "Le ou la propriétaire de « " + video.getTitle() + " » vous a refusé l'accès à cette vidéo.");
-        alert.setHeaderText("Téléchargement refusé");
+                    "Le téléchargement de « " + video.getTitle() + " » a échoué : " + error);
+        alert.setHeaderText("Téléchargement échoué");
         alert.show();
     }
 
@@ -118,6 +133,6 @@ public class DownloadVideo {
      * @return (boolean) true if a download of this video is in progress
      */
     public boolean isPending(UUID video_id) {
-        return pending.stream().anyMatch(video -> video.getVideoId().equals(video_id));
+        return pending.containsKey(video_id);
     }
 }
