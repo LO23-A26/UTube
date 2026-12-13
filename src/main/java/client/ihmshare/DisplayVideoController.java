@@ -80,8 +80,6 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private Label state_badge;
     @FXML
-    private Button access_button;
-    @FXML
     private Label state_label;
     @FXML
     private HBox my_rating_stars;
@@ -198,6 +196,7 @@ public class DisplayVideoController extends ShareController {
         // My video: playable directly. Video of another user: must be downloaded first.
         show(download_button, state == State.NOT_DOWNLOADED);
         show(play_button, state != State.NOT_DOWNLOADED);
+        show(state_badge, state != State.NOT_DOWNLOADED);
         show(state_badge, true); // the user always knows if the video is downloaded or not
         show(access_button, state == State.OWNER);
         if (check_icon == null) {
@@ -353,13 +352,6 @@ public class DisplayVideoController extends ShareController {
         }
         VideoPlayerController player = core.changeContent(VideoPlayerController.VIEW);
         player.loadVideo(video_full);
-    }
-
-    /** "Gérer les accès" (05c): window 08a, provided by IHM-Main. */
-    @FXML
-    private void manageAccess() {
-        // TODO: open the window 08a through the interface of IHM-Main (not available yet)
-        showError("La gestion des accès est fournie par IHM-Main, qui n'est pas encore branché.");
     }
 
     /** "Noter" (sequences "Ajout note" and "Modification note"). */

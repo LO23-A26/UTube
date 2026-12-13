@@ -29,7 +29,7 @@
         <Label text="Ajouter un partage" styleClass="page-title"/>
 
         <HBox spacing="24">
-            <!-- Left: file and video information -->
+            <!-- File and video information -->
             <VBox styleClass="card,large" spacing="10" HBox.hgrow="ALWAYS" minWidth="360">
                 <HBox styleClass="drop-zone">
                     <Button text="Choisir un fichier vidéo" styleClass="small" onAction="#chooseFile"/>
@@ -46,14 +46,6 @@
                 <Label text="Tags" styleClass="field-label" labelFor="$tags_field"/>
                 <Label text="(optionnel)" styleClass="text-small"/>
                 <TextField fx:id="tags_field" promptText="séparés par des virgules"/>
-            </VBox>
-
-            <!-- Right: access rights per contact list -->
-            <VBox styleClass="card,large" spacing="10" prefWidth="510" minWidth="420">
-                <Label text="Droits d’accès par liste" styleClass="section-title"/>
-                <Label wrapText="true" styleClass="text-small"
-                       text="Par défaut, chaque liste peut télécharger, noter et commenter. Décochez pour restreindre."/>
-                <VBox fx:id="rights_box"/>
             </VBox>
         </HBox>
 

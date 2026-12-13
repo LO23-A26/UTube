@@ -2,18 +2,22 @@
 
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Hyperlink?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ProgressBar?>
+<?import javafx.scene.control.Slider?>
+<?import javafx.scene.control.ToggleButton?>
+<?import javafx.scene.control.Tooltip?>
 <?import javafx.scene.image.Image?>
 <?import javafx.scene.image.ImageView?>
 <?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
 
 <!-- 06 Video player (§8.3) -->
 <VBox xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1"
-      fx:controller="client.ihmshare.VideoPlayerController"
+      fx:controller="client.ihmshare.VideoPlayerController" fx:id="root"
       spacing="20" style="-fx-background-color: white;">
     <padding>
         <Insets top="28" right="40" bottom="28" left="40"/>
@@ -25,25 +29,74 @@
         </graphic>
     </Hyperlink>
 
-    <!-- Playing area on a black background -->
-    <!-- Fixed min/pref sizes: the pane size must not depend on the MediaView bound to it (layout loop = stutter) -->
-    <StackPane fx:id="screen_pane" VBox.vgrow="ALWAYS" minWidth="0" minHeight="300" prefWidth="0" prefHeight="0"
-               style="-fx-background-color: #141414; -fx-background-radius: 10px;">
-        <ImageView fx:id="play_icon" fitWidth="40" fitHeight="40" preserveRatio="true"
-                   onMouseClicked="#togglePlay" style="-fx-cursor: hand;">
-            <Image url="@../../assets/icons/lecture.png"/>
-        </ImageView>
-    </StackPane>
+    <!-- Player: video and controls. Moved as a whole into a separate window in full screen. -->
+    <VBox fx:id="player_box" VBox.vgrow="ALWAYS" spacing="10" focusTraversable="true"
+          style="-fx-background-color: white;">
+        <!-- Playing area on a black background -->
+        <StackPane fx:id="screen_pane" VBox.vgrow="ALWAYS" minHeight="300"
+                   onMouseClicked="#onScreenClicked"
+                   style="-fx-background-color: #141414; -fx-background-radius: 10px;">
+            <ImageView fx:id="play_icon" fitWidth="56" fitHeight="56" preserveRatio="true" mouseTransparent="true">
+                <Image url="@../../assets/icons/lecture.png"/>
+            </ImageView>
+            <!-- Temporary indication of the last action (+10 s, volume 80 %, x1.5...) -->
+            <Label fx:id="osd_label" visible="false" mouseTransparent="true" StackPane.alignment="TOP_RIGHT"
+                   style="-fx-background-color: rgba(0,0,0,0.65); -fx-text-fill: white; -fx-font-size: 15px;
+                          -fx-padding: 6 12 6 12; -fx-background-radius: 6;">
+                <StackPane.margin><Insets top="14" right="14"/></StackPane.margin>
+            </Label>
+        </StackPane>
 
-    <HBox spacing="14" alignment="CENTER_LEFT">
-        <Button fx:id="rewind_button" text="⏪ 10 s" styleClass="small" onAction="#rewind"/>
-        <Button fx:id="play_button" text="Lecture" styleClass="small" onAction="#togglePlay"/>
-        <Button fx:id="forward_button" text="10 s ⏩" styleClass="small" onAction="#forward"/>
-        <ProgressBar fx:id="progress_bar" progress="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                     styleClass="video-progress"/>
-        <Label fx:id="time_label" text="00:00 / 00:00" styleClass="text-secondary"/>
-        <Button fx:id="fullscreen_button" text="Agrandir" styleClass="small" onAction="#toggleFullScreen"/>
-    </HBox>
+        <!-- Timeline: click or drag to move in the video -->
+        <HBox spacing="12" alignment="CENTER_LEFT">
+            <Label fx:id="current_time_label" text="00:00" styleClass="text-secondary" minWidth="48"/>
+            <Slider fx:id="seek_slider" min="0" max="1" value="0" HBox.hgrow="ALWAYS" maxWidth="Infinity"
+                    focusTraversable="false"/>
+            <Label fx:id="total_time_label" text="00:00" styleClass="text-secondary" minWidth="56"
+                   onMouseClicked="#toggleRemainingTime" style="-fx-cursor: hand;">
+                <tooltip><Tooltip text="Cliquer pour afficher le temps restant"/></tooltip>
+            </Label>
+        </HBox>
+
+        <!-- Controls -->
+        <HBox spacing="8" alignment="CENTER_LEFT">
+            <Button fx:id="restart_button" text="Début" styleClass="small" onAction="#restart" focusTraversable="false">
+                <tooltip><Tooltip text="Revenir au début (Début)"/></tooltip>
+            </Button>
+            <Button fx:id="back_button" text="−10 s" styleClass="small" onAction="#skipBackward" focusTraversable="false">
+                <tooltip><Tooltip text="Reculer de 10 secondes (J, ←: 5 s)"/></tooltip>
+            </Button>
+            <Button fx:id="play_button" text="Lecture" styleClass="small,primary" onAction="#togglePlay"
+                    focusTraversable="false" minWidth="80">
+                <tooltip><Tooltip text="Lecture / pause (Espace, K)"/></tooltip>
+            </Button>
+            <Button fx:id="forward_button" text="+10 s" styleClass="small" onAction="#skipForward" focusTraversable="false">
+                <tooltip><Tooltip text="Avancer de 10 secondes (L, →: 5 s)"/></tooltip>
+            </Button>
+
+            <Region HBox.hgrow="ALWAYS"/>
+
+            <Button fx:id="mute_button" text="Son" styleClass="small" onAction="#toggleMute" focusTraversable="false"
+                    minWidth="64">
+                <tooltip><Tooltip text="Couper / remettre le son (M)"/></tooltip>
+            </Button>
+            <Slider fx:id="volume_slider" min="0" max="1" value="1" prefWidth="110" focusTraversable="false">
+                <tooltip><Tooltip text="Volume (↑ / ↓)"/></tooltip>
+            </Slider>
+            <ComboBox fx:id="speed_box" prefWidth="90" focusTraversable="false">
+                <tooltip><Tooltip text="Vitesse de lecture (&lt; / &gt;)"/></tooltip>
+            </ComboBox>
+            <ToggleButton fx:id="loop_button" text="Boucle" styleClass="small" focusTraversable="false">
+                <tooltip><Tooltip text="Relire la vidéo en boucle"/></tooltip>
+            </ToggleButton>
+            <Button fx:id="fullscreen_button" text="Plein écran" styleClass="small" onAction="#toggleFullScreen"
+                    focusTraversable="false" minWidth="110">
+                <tooltip><Tooltip text="Afficher la vidéo en plein écran (F, double-clic)"/></tooltip>
+            </Button>
+        </HBox>
+    </VBox>
 
     <Label fx:id="title_label" styleClass="section-title"/>
+    <Label styleClass="text-small" wrapText="true"
+           text="Raccourcis : Espace / K lecture-pause · ← → 5 s · J / L 10 s · ↑ ↓ volume · M muet · F plein écran · &lt; &gt; vitesse · 0-9 position · Échap quitter le plein écran"/>
 </VBox>
