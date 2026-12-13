@@ -135,6 +135,7 @@ public class ClientConnectionsManager {
 
     /**
      * Sends a message to a remote client, if it is known and connected.
+     * If not connected, it tries to connect first.
      * If the message is for the user of this client (the owner of a video who comments or rates it himself),
      * there is nobody to send it to: it is handled here, as the owner would handle it when receiving it.
      * @param uuid the UUID of the client to send the message to
@@ -151,6 +152,17 @@ public class ClientConnectionsManager {
         if (client == null || message == null) {
             return;
         }
+
+        if (!client.isConnected()) {
+            // try connecting
+            try {
+                this.openConnectionToClient(uuid);
+            } catch (Exception ex) {
+                logger.log(ERROR, "Could not send message to client, connection failed: " + uuid, ex);
+                return;
+            }
+        }
+
         client.sendMessage(message);
     }
 }

@@ -7,6 +7,7 @@ import common.dataclasses.UserFull;
 import common.dataclasses.VideoLight;
 import common.dataclasses.Index;
 import common.interfaces.data.InterfaceIhmMainCallsDataClient;
+import java.io.IOException;
 
 import java.util.List;
 import java.util.Set;
@@ -38,7 +39,7 @@ public class IhmMainCallsDataClientImpl implements InterfaceIhmMainCallsDataClie
      * @param destination_path The string path where data should be exported.
      */
     @Override
-    public void exportProfileData(String destination_path) {
+    public void exportProfileData(String destination_path) throws IOException {
         data_client_core.getProfileSaver().exportProfile(destination_path, data_client_core.getUser());
     }
 

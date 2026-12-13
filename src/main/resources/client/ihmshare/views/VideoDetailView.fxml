@@ -55,15 +55,6 @@
             <Label fx:id="review_count_label" styleClass="small-text" text="· 12 notes · 5 commentaires"/>
         </HBox>
 
-        <VBox spacing="8.0" styleClass="card">
-            <padding>
-                <Insets bottom="16.0" left="18.0" right="18.0" top="16.0"/>
-            </padding>
-            <Label styleClass="section-title" text="Description"/>
-            <Label fx:id="description_label" styleClass="secondary-text" wrapText="true"
-                   text="[Description de la vidéo saisie par l'uploader au moment du partage.]"/>
-        </VBox>
-
         <!-- Actions selon l'état de la vidéo -->
         <HBox alignment="CENTER_LEFT" spacing="12.0">
             <Button fx:id="download_button" graphicTextGap="10.0" styleClass="primary-button" text="Télécharger">

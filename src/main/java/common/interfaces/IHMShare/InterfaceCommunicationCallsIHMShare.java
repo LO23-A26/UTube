@@ -21,11 +21,11 @@ public interface InterfaceCommunicationCallsIHMShare {
 
     /**
     * Information that the download is done
-    *  
+    * 
     * @param video_id (UUID)
     * @param video_path (str)
     */
-   public void downloadDone(UUID video_id,String video_path);
+    public void downloadDone(UUID video_id,String video_path);
 
     /**
      * Information that the download is done (old version, without the video id):
@@ -44,7 +44,6 @@ public interface InterfaceCommunicationCallsIHMShare {
      * @param error    (String) error message, may be null
      */
     public void downloadFailed(UUID video_id, String error);
-
 
     /**
      * Information that the owner refused the download (access denied, error 403):

@@ -42,7 +42,7 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
         });
     }
 
-    /**
+        /**
      * Information that the download is done
      *
      * @param video_id (UUID) id of the downloaded video
@@ -76,6 +76,7 @@ public class CommunicationCallsIHMShareImpl implements InterfaceCommunicationCal
     public void downloadFailed(UUID video_id, String error) {
         Platform.runLater(() -> core.getDownloadVideo().downloadFailed(video_id, error));
     }
+
 
     /**
      * Information that the owner refused the download (access denied, error 403)

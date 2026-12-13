@@ -55,10 +55,6 @@
                 <Label styleClass="optional-label" text="(optionnel)"/>
                 <TextField fx:id="tags_field" promptText="séparés par des virgules"/>
             </VBox>
-            <VBox spacing="8.0" VBox.vgrow="ALWAYS">
-                <Label styleClass="field-label" text="Description"/>
-                <TextArea fx:id="description_area" prefRowCount="3" wrapText="true" VBox.vgrow="ALWAYS"/>
-            </VBox>
         </VBox>
 
         <!-- Droits d'accès par liste de contacts -->

@@ -56,6 +56,7 @@ public class DisplayVideoController extends ShareController {
     private static final String NOT_DOWNLOADED_BADGE_STYLE =
             "-fx-background-color: #FDECEA; -fx-text-fill: #B3261E;";
 
+
     @FXML
     private Label title_label;
     @FXML
@@ -72,10 +73,6 @@ public class DisplayVideoController extends ShareController {
     private Label average_label;
     @FXML
     private Label count_label;
-    @FXML
-    private VBox description_box;
-    @FXML
-    private Label description_label;
     @FXML
     private Button download_button;
     @FXML
@@ -123,10 +120,6 @@ public class DisplayVideoController extends ShareController {
                 data.sendDetailsRequest(video.getVideoId());
             }
         }
-        if (video_full == null) {
-            // downloaded during the session but not known by Data (yet)
-            video_full = core.getDownloadVideo().getDownloaded(video.getVideoId());
-        }
         initMyReview();
         refreshView();
     }
@@ -143,8 +136,9 @@ public class DisplayVideoController extends ShareController {
         }
         // The file path sent by the owner is a path on the owner's machine: it must never be used
         // here, otherwise the video looks downloaded (and playable) without being downloaded
-        // (e.g. two clients on the same computer). Only the local copy, if any, is kept.
-        VideoFull downloaded = core.getDownloadVideo().getDownloaded(video.getVideoId());
+        // (e.g. two clients on the same computer). Only the local copy stored by Data, if any, is kept.
+        InterfaceIhmShareCallsDataClient data = core.getInterfaceFromData();
+        VideoFull downloaded = data == null ? null : data.getVideo(video);
         video_details.setFilePath(downloaded != null ? downloaded.getFilePath() : null);
         video_full = video_details;
         initMyReview();
@@ -188,10 +182,6 @@ public class DisplayVideoController extends ShareController {
         }
         owner_link.setText(owner != null ? owner.getPseudo() : "Inconnu·e");
         // TODO: open the user detail (11) of IHM-Main when an interface allows it
-
-        // TODO: VideoLight has no description nor share date yet (dossier §8.3): hidden for now
-        description_box.setVisible(false);
-        description_box.setManaged(false);
 
         displayState(getState());
         displayAverage();
