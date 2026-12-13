@@ -69,10 +69,6 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private Label count_label;
     @FXML
-    private VBox description_box;
-    @FXML
-    private Label description_label;
-    @FXML
     private Button download_button;
     @FXML
     private Button play_button;
@@ -179,10 +175,6 @@ public class DisplayVideoController extends ShareController {
         }
         owner_link.setText(owner != null ? owner.getPseudo() : "Inconnu·e");
         // TODO: open the user detail (11) of IHM-Main when an interface allows it
-
-        // TODO: VideoLight has no description nor share date yet (dossier §8.3): hidden for now
-        description_box.setVisible(false);
-        description_box.setManaged(false);
 
         displayState(getState());
         displayAverage();
