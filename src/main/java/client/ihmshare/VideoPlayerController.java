@@ -1,25 +1,24 @@
 package client.ihmshare;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.Locale;
-
 import common.dataclasses.VideoFormat;
 import common.dataclasses.VideoFull;
 import javafx.application.Platform;
-import javafx.beans.binding.Bindings;
 import javafx.fxml.FXML;
+import javafx.beans.binding.Bindings;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.ProgressBar;
 import javafx.scene.image.ImageView;
 import javafx.scene.layout.StackPane;
+import javafx.util.Duration;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
-import javafx.stage.Stage;
-import javafx.util.Duration;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 
 /**
  * Controller of the video player (06).
@@ -44,12 +43,6 @@ public class VideoPlayerController extends ShareController {
     @FXML
     private Button play_button;
     @FXML
-    private Button rewind_button;
-    @FXML
-    private Button forward_button;
-    @FXML
-    private Button fullscreen_button;
-    @FXML
     private ProgressBar progress_bar;
     @FXML
     private Label time_label;
@@ -62,11 +55,6 @@ public class VideoPlayerController extends ShareController {
     private boolean playable;
     private boolean ended;
     private MediaPlayer mediaPlayer;
-    /** True once the listener on the full screen state of the window is registered. */
-    private boolean fullScreenListened;
-
-    /** Time skipped by the "rewind" and "forward" buttons. */
-    private static final Duration SKIP = Duration.seconds(10);
 
     /**
      * Load the local video to play
@@ -122,23 +110,11 @@ public class VideoPlayerController extends ShareController {
         mediaView.layoutYProperty().bind(Bindings.createDoubleBinding(
                 () -> (screen_pane.getHeight() - mediaView.getLayoutBounds().getHeight()) / 2,
                 screen_pane.heightProperty(), mediaView.layoutBoundsProperty()));
-        // the view is not managed: its size never feeds back into the size of screen_pane
-        mediaView.setManaged(false);
-        mediaView.layoutBoundsProperty().addListener((obs, oldB, b) -> centerMediaView(mediaView));
-        screen_pane.widthProperty().addListener((obs, oldW, w) -> centerMediaView(mediaView));
-        screen_pane.heightProperty().addListener((obs, oldH, h) -> centerMediaView(mediaView));
-        // keep the play icon on top of the video
-        screen_pane.getChildren().removeIf(MediaView.class::isInstance);
-        screen_pane.getChildren().add(0, mediaView);
+        screen_pane.getChildren().setAll(mediaView, play_icon);
 
-        // currentTime changes on every frame: refresh the UI only when the displayed second changes,
-        // otherwise the CSS/layout pass on each frame makes the video stutter
-        mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) -> {
-            if (oldTime == null || (long) oldTime.toSeconds() != (long) newTime.toSeconds()) {
-                displayProgress(newTime, mediaPlayer.getTotalDuration());
-            }
-        });
-        mediaPlayer.setOnReady(() -> displayProgress(mediaPlayer.getCurrentTime(), mediaPlayer.getTotalDuration()));
+        player.currentTimeProperty().addListener((obs, old_time, new_time) ->
+                displayProgress(new_time, player.getTotalDuration())
+        );
         player.setOnEndOfMedia(() -> {
             playing = false;
             ended = true;
@@ -192,60 +168,6 @@ public class VideoPlayerController extends ShareController {
         title_label.setText(video.getSharedInfo() != null ? video.getSharedInfo().getTitle() : "");
         play_button.setText(playing ? "Pause" : "Lecture");
         play_icon.setVisible(!playing);
-        play_button.setDisable(!playable);
-        rewind_button.setDisable(!playable);
-        forward_button.setDisable(!playable);
-    }
-
-    /** "⏪ 10 s": go back 10 seconds in the video. */
-    @FXML
-    private void rewind() {
-        skip(SKIP.negate());
-    }
-
-    /** "10 s ⏩": go forward 10 seconds in the video. */
-    @FXML
-    private void forward() {
-        skip(SKIP);
-    }
-
-    /**
-     * Move the playing position, kept between the start and the end of the video
-     *
-     * @param offset (Duration) time to add to the current position, negative to go back
-     */
-    private void skip(Duration offset) {
-        if (!playable || mediaPlayer == null) {
-            return;
-        }
-        Duration total = mediaPlayer.getTotalDuration();
-        Duration target = mediaPlayer.getCurrentTime().add(offset);
-        if (target.lessThan(Duration.ZERO)) {
-            target = Duration.ZERO;
-        }
-        if (total != null && !total.isUnknown() && !total.isIndefinite() && target.greaterThan(total)) {
-            target = total;
-        }
-        if (ended && offset.lessThan(Duration.ZERO)) {
-            ended = false;
-        }
-        mediaPlayer.seek(target);
-        displayProgress(target, total);
-    }
-
-    /** "Agrandir" / "Réduire": toggle the full screen mode of the window. */
-    @FXML
-    private void toggleFullScreen() {
-        if (!(screen_pane.getScene().getWindow() instanceof Stage stage)) {
-            return;
-        }
-        if (!fullScreenListened) {
-            // also catches the exit with the Escape key
-            stage.fullScreenProperty().addListener((obs, was, isFull) ->
-                    fullscreen_button.setText(Boolean.TRUE.equals(isFull) ? "Réduire" : "Agrandir"));
-            fullScreenListened = true;
-        }
-        stage.setFullScreen(!stage.isFullScreen());
     }
 
     /**
@@ -276,21 +198,7 @@ public class VideoPlayerController extends ShareController {
     private void goBack() {
         playing = false;
         disposePlayer();
-        if (screen_pane.getScene().getWindow() instanceof Stage stage && stage.isFullScreen()) {
-            stage.setFullScreen(false);
-        }
         core.goBack();
-    }
-
-    /**
-     * Center the (unmanaged) media view in the playing area
-     *
-     * @param mediaView (MediaView) the view of the video
-     */
-    private void centerMediaView(MediaView mediaView) {
-        mediaView.relocate(
-                (screen_pane.getWidth() - mediaView.getLayoutBounds().getWidth()) / 2,
-                (screen_pane.getHeight() - mediaView.getLayoutBounds().getHeight()) / 2);
     }
 
     /**
