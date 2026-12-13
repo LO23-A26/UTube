@@ -15,7 +15,6 @@ import common.dataclasses.VideoLight;
 import common.interfaces.data.InterfaceIhmShareCallsDataClient;
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.stage.FileChooser;
 
@@ -119,7 +118,7 @@ public class AddVideoController extends ShareController {
             error_label.setText("Le partage n'est pas disponible pour le moment.");
             return;
         }
-        // TODO: the description is not sent, addVideo has no parameter for it
+        // TODO: the access rights are not sent, addVideo has no parameter for them
         data.addVideo(chosen_file, title_field.getText().strip(), creator_field.getText().strip(), parseTags(tags_field.getText()));
         backToMyShares();
     }

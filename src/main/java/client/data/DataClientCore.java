@@ -283,10 +283,12 @@ public class DataClientCore {
 
             UUID video_id = video.getSharedInfo().getVideoId();
             user.addUploadedVideo(video_id, video);
+            boolean s = shareVideo(video_id);
             try {
                 profileSaver.saveProfile(user);
             } catch (RuntimeException e) {
                 user.removeUploadedVideo(video_id);
+                if (s){user.removeSharedVideo(video_id);}
                 throw e;
             }
         }

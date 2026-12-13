@@ -45,11 +45,6 @@
                 <Label fx:id="count_label" styleClass="text-small"/>
             </HBox>
 
-            <VBox fx:id="description_box" styleClass="card" spacing="8">
-                <Label text="Description" styleClass="section-title"/>
-                <Label fx:id="description_label" wrapText="true" styleClass="text-secondary"/>
-            </VBox>
-
             <HBox spacing="12" alignment="CENTER_LEFT">
                 <Button fx:id="download_button" text="Télécharger" styleClass="primary" onAction="#downloadVideo">
                     <graphic>
