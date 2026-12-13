@@ -16,7 +16,6 @@ import common.interfaces.data.InterfaceIhmShareCallsDataClient;
 import javafx.fxml.FXML;
 import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
@@ -45,8 +44,6 @@ public class AddVideoController extends ShareController {
     private TextField creator_field;
     @FXML
     private TextField tags_field;
-    @FXML
-    private TextArea description_field;
     @FXML
     private VBox rights_box;
     @FXML
@@ -131,7 +128,7 @@ public class AddVideoController extends ShareController {
             error_label.setText("Le partage n'est pas disponible pour le moment.");
             return;
         }
-        // TODO: the description and the access rights are not sent, addVideo has no parameter for them
+        // TODO: the access rights are not sent, addVideo has no parameter for them
         data.addVideo(chosen_file, title_field.getText().strip(), creator_field.getText().strip(), parseTags(tags_field.getText()));
         backToMyShares();
     }

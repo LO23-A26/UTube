@@ -46,9 +46,6 @@
                 <Label text="Tags" styleClass="field-label" labelFor="$tags_field"/>
                 <Label text="(optionnel)" styleClass="text-small"/>
                 <TextField fx:id="tags_field" promptText="séparés par des virgules"/>
-
-                <Label text="Description" styleClass="field-label" labelFor="$description_field"/>
-                <TextArea fx:id="description_field" prefRowCount="3" wrapText="true"/>
             </VBox>
 
             <!-- Right: access rights per contact list -->
