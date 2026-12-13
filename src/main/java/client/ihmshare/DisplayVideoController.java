@@ -198,7 +198,6 @@ public class DisplayVideoController extends ShareController {
         show(play_button, state != State.NOT_DOWNLOADED);
         show(state_badge, state != State.NOT_DOWNLOADED);
         show(state_badge, true); // the user always knows if the video is downloaded or not
-        show(access_button, state == State.OWNER);
         if (check_icon == null) {
             check_icon = state_badge.getGraphic();
         }

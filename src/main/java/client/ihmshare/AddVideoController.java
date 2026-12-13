@@ -40,8 +40,6 @@ public class AddVideoController extends ShareController {
     @FXML
     private TextField tags_field;
     @FXML
-    private TextArea description_field;
-    @FXML
     private Label error_label;
 
     private Path chosen_file;
