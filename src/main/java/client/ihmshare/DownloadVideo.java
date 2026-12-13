@@ -90,6 +90,7 @@ public class DownloadVideo {
      *
      * @param video_id (UUID) local path of the downloaded video
      * @param video_path (String) local path of the downloaded video
+     * @param video_id (UUID) local path of the downloaded video
      */
     public void downloadDone(UUID video_id, String video_path) {
         VideoLight video = pending.remove(video_id);

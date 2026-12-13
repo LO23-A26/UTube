@@ -15,6 +15,7 @@ import javafx.scene.media.Media;
 import javafx.scene.media.MediaException;
 import javafx.scene.media.MediaPlayer;
 import javafx.scene.media.MediaView;
+import javafx.stage.Stage;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -43,6 +44,12 @@ public class VideoPlayerController extends ShareController {
     @FXML
     private Button play_button;
     @FXML
+    private Button rewind_button;
+    @FXML
+    private Button forward_button;
+    @FXML
+    private Button fullscreen_button;
+    @FXML
     private ProgressBar progress_bar;
     @FXML
     private Label time_label;
@@ -55,6 +62,11 @@ public class VideoPlayerController extends ShareController {
     private boolean playable;
     private boolean ended;
     private MediaPlayer mediaPlayer;
+    /** True once the listener on the full screen state of the window is registered. */
+    private boolean fullScreenListened;
+
+    /** Time skipped by the "rewind" and "forward" buttons. */
+    private static final Duration SKIP = Duration.seconds(10);
 
     /**
      * Load the local video to play
@@ -131,32 +143,33 @@ public class VideoPlayerController extends ShareController {
         });
     }
 
-    /**
-     * Error of the Media or the MediaPlayer (unsupported codec, corrupted file...):
-     * the player is released and the user is informed
-     *
-     * @param error (MediaException) error raised by JavaFX Media
-     */
-    private void onPlayerError(MediaException error) {
-        playable = false;
-        playing = false;
-        disposePlayer();
-        refreshView();
-        String details = error != null && error.getMessage() != null ? "\n(" + error.getMessage() + ")" : "";
-        // showAndWait is not allowed during a layout or an animation: show it on the next pulse
-        Platform.runLater(() -> showError("Impossible de lire cette vidéo : format ou codec non supporté "
-                + "(seules les vidéos MP4 H.264/AAC peuvent être lues)." + details));
-    }
+            MediaView mediaView = new MediaView(mediaPlayer);
+            mediaView.setPreserveRatio(true);
+            mediaView.fitWidthProperty().bind(screen_pane.widthProperty());
+            mediaView.fitHeightProperty().bind(screen_pane.heightProperty());
+            // the view is not managed: its size never feeds back into the size of screen_pane
+            mediaView.setManaged(false);
+            mediaView.layoutBoundsProperty().addListener((obs, oldB, b) -> centerMediaView(mediaView));
+            screen_pane.widthProperty().addListener((obs, oldW, w) -> centerMediaView(mediaView));
+            screen_pane.heightProperty().addListener((obs, oldH, h) -> centerMediaView(mediaView));
+            // keep the play icon on top of the video
+            screen_pane.getChildren().removeIf(MediaView.class::isInstance);
+            screen_pane.getChildren().add(0, mediaView);
 
-    /**
-     * Stop and release the current MediaPlayer, if any
-     */
-    private void disposePlayer() {
-        if (mediaPlayer != null) {
-            MediaPlayer player = mediaPlayer;
-            mediaPlayer = null;
-            player.stop();
-            player.dispose();
+            // currentTime changes on every frame: refresh the UI only when the displayed second changes,
+            // otherwise the CSS/layout pass on each frame makes the video stutter
+            mediaPlayer.currentTimeProperty().addListener((obs, oldTime, newTime) -> {
+                if (oldTime == null || (long) oldTime.toSeconds() != (long) newTime.toSeconds()) {
+                    displayProgress(newTime, mediaPlayer.getTotalDuration());
+                }
+            });
+            mediaPlayer.setOnReady(() -> displayProgress(mediaPlayer.getCurrentTime(), mediaPlayer.getTotalDuration()));
+            mediaPlayer.setOnEndOfMedia(() -> {
+                playing = false;
+                ended = true;
+                mediaPlayer.pause();   // keeps the last frame on screen
+                refreshView();         // button back to "Lecture", play icon visible
+            });
         }
     }
 
@@ -168,6 +181,60 @@ public class VideoPlayerController extends ShareController {
         title_label.setText(video.getSharedInfo() != null ? video.getSharedInfo().getTitle() : "");
         play_button.setText(playing ? "Pause" : "Lecture");
         play_icon.setVisible(!playing);
+        play_button.setDisable(!playable);
+        rewind_button.setDisable(!playable);
+        forward_button.setDisable(!playable);
+    }
+
+    /** "⏪ 10 s": go back 10 seconds in the video. */
+    @FXML
+    private void rewind() {
+        skip(SKIP.negate());
+    }
+
+    /** "10 s ⏩": go forward 10 seconds in the video. */
+    @FXML
+    private void forward() {
+        skip(SKIP);
+    }
+
+    /**
+     * Move the playing position, kept between the start and the end of the video
+     *
+     * @param offset (Duration) time to add to the current position, negative to go back
+     */
+    private void skip(Duration offset) {
+        if (!playable || mediaPlayer == null) {
+            return;
+        }
+        Duration total = mediaPlayer.getTotalDuration();
+        Duration target = mediaPlayer.getCurrentTime().add(offset);
+        if (target.lessThan(Duration.ZERO)) {
+            target = Duration.ZERO;
+        }
+        if (total != null && !total.isUnknown() && !total.isIndefinite() && target.greaterThan(total)) {
+            target = total;
+        }
+        if (ended && offset.lessThan(Duration.ZERO)) {
+            ended = false;
+        }
+        mediaPlayer.seek(target);
+        displayProgress(target, total);
+    }
+
+    /** "Agrandir" / "Réduire": toggle the full screen mode of the window. */
+    @FXML
+    private void toggleFullScreen() {
+        if (!(screen_pane.getScene().getWindow() instanceof Stage stage)) {
+            return;
+        }
+        if (!fullScreenListened) {
+            // also catches the exit with the Escape key
+            stage.fullScreenProperty().addListener((obs, was, isFull) ->
+                    fullscreen_button.setText(Boolean.TRUE.equals(isFull) ? "Réduire" : "Agrandir"));
+            fullScreenListened = true;
+        }
+        stage.setFullScreen(!stage.isFullScreen());
     }
 
     /**
@@ -197,8 +264,27 @@ public class VideoPlayerController extends ShareController {
     @FXML
     private void goBack() {
         playing = false;
-        disposePlayer();
+        // TODO: stop() then dispose() the MediaPlayer once javafx-media is a dependency
+        if (mediaPlayer != null) {
+            mediaPlayer.stop();
+            mediaPlayer.dispose();
+            mediaPlayer = null;
+        }
+        if (screen_pane.getScene().getWindow() instanceof Stage stage && stage.isFullScreen()) {
+            stage.setFullScreen(false);
+        }
         core.goBack();
+    }
+
+    /**
+     * Center the (unmanaged) media view in the playing area
+     *
+     * @param mediaView (MediaView) the view of the video
+     */
+    private void centerMediaView(MediaView mediaView) {
+        mediaView.relocate(
+                (screen_pane.getWidth() - mediaView.getLayoutBounds().getWidth()) / 2,
+                (screen_pane.getHeight() - mediaView.getLayoutBounds().getHeight()) / 2);
     }
 
     /**

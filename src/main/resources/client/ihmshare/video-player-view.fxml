@@ -26,7 +26,8 @@
     </Hyperlink>
 
     <!-- Playing area on a black background -->
-    <StackPane fx:id="screen_pane" VBox.vgrow="ALWAYS" minHeight="300"
+    <!-- Fixed min/pref sizes: the pane size must not depend on the MediaView bound to it (layout loop = stutter) -->
+    <StackPane fx:id="screen_pane" VBox.vgrow="ALWAYS" minWidth="0" minHeight="300" prefWidth="0" prefHeight="0"
                style="-fx-background-color: #141414; -fx-background-radius: 10px;">
         <ImageView fx:id="play_icon" fitWidth="40" fitHeight="40" preserveRatio="true"
                    onMouseClicked="#togglePlay" style="-fx-cursor: hand;">
@@ -35,10 +36,13 @@
     </StackPane>
 
     <HBox spacing="14" alignment="CENTER_LEFT">
+        <Button fx:id="rewind_button" text="⏪ 10 s" styleClass="small" onAction="#rewind"/>
         <Button fx:id="play_button" text="Lecture" styleClass="small" onAction="#togglePlay"/>
+        <Button fx:id="forward_button" text="10 s ⏩" styleClass="small" onAction="#forward"/>
         <ProgressBar fx:id="progress_bar" progress="0" maxWidth="Infinity" HBox.hgrow="ALWAYS"
                      styleClass="video-progress"/>
         <Label fx:id="time_label" text="00:00 / 00:00" styleClass="text-secondary"/>
+        <Button fx:id="fullscreen_button" text="Agrandir" styleClass="small" onAction="#toggleFullScreen"/>
     </HBox>
 
     <Label fx:id="title_label" styleClass="section-title"/>
