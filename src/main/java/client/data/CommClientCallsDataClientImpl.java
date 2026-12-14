@@ -13,6 +13,7 @@ import common.dataclasses.VideoFormat;
 import java.io.*;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -263,17 +264,10 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
 
         // Final tab with both mp4 and VideoFull object
         byte[] video_object_and_mp4_bytes = new byte[length_mp4_bytes + length_object_bytes + 1000];
-        for (int i = 0 ; i < length_mp4_bytes ; i++){
-            video_object_and_mp4_bytes[i] = mp4_bytes[i];
-        }
+        System.arraycopy(mp4_bytes, 0, video_object_and_mp4_bytes, 0, length_mp4_bytes);
         // Arbitrary separator : 1000 bytes of value -128
-        for (int i = length_mp4_bytes ; i < length_mp4_bytes + 1000 ; i++){
-            video_object_and_mp4_bytes[i] = -128;
-        }
-        for (int i = 0 ; i < length_object_bytes ; i++){
-            video_object_and_mp4_bytes[length_mp4_bytes + 1000 + i] = video_object_bytes[i];
-        }
-
+        Arrays.fill(video_object_and_mp4_bytes, length_mp4_bytes, length_mp4_bytes + 1000 , (byte) -128);
+        System.arraycopy(video_object_bytes, 0, video_object_and_mp4_bytes, length_mp4_bytes + 1000, length_object_bytes);
         return video_object_and_mp4_bytes;
     }
 
@@ -324,13 +318,8 @@ public class CommClientCallsDataClientImpl implements InterfaceCommClientCallsDa
         mp4_bytes = new byte[start_separatory];
         video_object_bytes = new byte[video_file.length - 1000 - start_separatory];
 
-        for (int i = 0 ; i < start_separatory ; i++){
-            mp4_bytes[i] = video_file[i];
-        }
-
-        for (int i = 0 ; i < video_file.length - 1000 - start_separatory ; i++){
-            video_object_bytes[i] = video_file[i + start_separatory + 1000];
-        }
+        System.arraycopy(video_file, 0, mp4_bytes, 0, start_separatory);
+        System.arraycopy(video_file, start_separatory + 1000, video_object_bytes, 0, video_file.length - 1000 - start_separatory);
 
         // Deserialization and saving of the video object
         ByteArrayInputStream bis = new ByteArrayInputStream(video_object_bytes);
