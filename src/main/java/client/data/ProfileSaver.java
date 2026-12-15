@@ -16,7 +16,6 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import java.util.zip.Deflater;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
 import java.util.zip.ZipInputStream;
@@ -143,7 +142,8 @@ public class ProfileSaver {
      * @param user the user to zip
      */
     public void exportProfile(String destination_path, UserFull user) throws IOException {
-        // save the profile before export it
+        // copy the local videos into the profile directory, then save the profile with the new paths
+        copyVideosToProfile(user);
         saveProfile(user);
 
         String user_uuid = user.getSharedInfo().getUuid().toString();
@@ -151,6 +151,41 @@ public class ProfileSaver {
         String zip_file = Path.of(destination_path, "exported_profile_" + user_uuid + ".zip").toString();
 
         zipFolder(user_profile_directory, zip_file);
+    }
+
+    /**
+     * Copy every local video of the user into the videos directory of his profile
+     * and update the file path of the video, so that the videos are included in the exported archive.
+     * Videos already in this directory are not copied again; missing files are skipped.
+     *
+     * @param user the user whose videos are copied
+     * @throws IOException if a video cannot be copied
+     */
+    private void copyVideosToProfile(UserFull user) throws IOException {
+        Map<UUID, VideoFull> videos = user.getUploadedVideos();
+        if (videos == null || videos.isEmpty()) {
+            return;
+        }
+        Path videos_dir = getUserVideosDirectory(user).toAbsolutePath().normalize();
+        Files.createDirectories(videos_dir);
+        for (Map.Entry<UUID, VideoFull> entry : videos.entrySet()) {
+            UUID video_id = entry.getKey();
+            VideoFull video = entry.getValue();
+            if (video_id == null || video == null || video.getFilePath() == null) {
+                continue;
+            }
+            Path source = Path.of(video.getFilePath()).toAbsolutePath().normalize();
+            Path target = videos_dir.resolve(exportedVideoFileName(video_id, video));
+            if (source.equals(target)) {
+                continue; // already stored in the profile (downloaded video, or previous export)
+            }
+            if (!Files.isRegularFile(source)) {
+                DataClientCore.getLogger().log(ERROR, "Skipping missing video during export: " + source);
+                continue;
+            }
+            Files.copy(source, target, StandardCopyOption.REPLACE_EXISTING);
+            video.setFilePath(target.toString());
+        }
     }
 
     /**
@@ -164,39 +199,6 @@ public class ProfileSaver {
              ZipOutputStream zip_out = new ZipOutputStream(fos)) {
             File source_folder = new File(source_folder_path);
             zipFiles(source_folder, source_folder.getName(), zip_out, false);
-        }
-    }
-
-    private static void zipProfileWithVideos(String source_folder_path, String zip_file_path, Map<UUID, VideoFull> videos) throws IOException {
-        try (FileOutputStream fos = new FileOutputStream(zip_file_path);
-             ZipOutputStream zip_out = new ZipOutputStream(fos)) {
-            File source_folder = new File(source_folder_path);
-            String root_name = source_folder.getName();
-            // Skip any previously imported videos subfolder so re-exporting never creates duplicate entries
-            zipFiles(source_folder, root_name, zip_out, true);
-            zipVideos(root_name, videos, zip_out);
-        }
-    }
-
-    private static void zipVideos(String root_name, Map<UUID, VideoFull> videos, ZipOutputStream zip_out) throws IOException {
-        if (videos == null || videos.isEmpty()) {
-            return;
-        }
-        // Media files are already compressed, so avoid wasting CPU recompressing them
-        zip_out.setLevel(Deflater.NO_COMPRESSION);
-        for (Map.Entry<UUID, VideoFull> entry : videos.entrySet()) {
-            UUID video_id = entry.getKey();
-            VideoFull video = entry.getValue();
-            if (video_id == null || video == null || video.getFilePath() == null) {
-                continue;
-            }
-            File video_file = new File(video.getFilePath());
-            if (!video_file.isFile()) {
-                DataClientCore.getLogger().log(ERROR, "Skipping missing video during export: " + video.getFilePath());
-                continue;
-            }
-            String entry_name = root_name + "/" + VIDEOS_DIR + "/" + exportedVideoFileName(video_id, video);
-            writeFileToZip(video_file, entry_name, zip_out);
         }
     }
 
