@@ -14,14 +14,8 @@ import common.dataclasses.VideoFull;
 import common.dataclasses.VideoLight;
 import common.interfaces.data.InterfaceIhmShareCallsDataClient;
 import javafx.fxml.FXML;
-import javafx.scene.control.CheckBox;
 import javafx.scene.control.Label;
-import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.layout.HBox;
-import javafx.scene.layout.Priority;
-import javafx.scene.layout.Region;
-import javafx.scene.layout.VBox;
 import javafx.stage.FileChooser;
 
 /**
@@ -45,10 +39,6 @@ public class AddVideoController extends ShareController {
     private TextField creator_field;
     @FXML
     private TextField tags_field;
-    @FXML
-    private TextArea description_field;
-    @FXML
-    private VBox rights_box;
     @FXML
     private Label error_label;
 
@@ -77,16 +67,11 @@ public class AddVideoController extends ShareController {
     }
 
     /**
-     * Refresh the share lists
+     * Reset the error message
      */
     @Override
     public void refreshView() {
         error_label.setText("");
-        if (rights_box.getChildren().isEmpty()) {
-            // TODO: one row per contact list of the user, once Data gives the lists to IHM-Share.
-            // The rights are not sent yet: addVideo of Data has no parameter for them.
-            rights_box.getChildren().add(rightsRow("Amis"));
-        }
     }
 
     /** "Choisir un fichier vidéo": system file chooser restricted to MP4 and AVI. */
@@ -131,7 +116,7 @@ public class AddVideoController extends ShareController {
             error_label.setText("Le partage n'est pas disponible pour le moment.");
             return;
         }
-        // TODO: the description and the access rights are not sent, addVideo has no parameter for them
+        // TODO: the access rights are not sent, addVideo has no parameter for them
         data.addVideo(chosen_file, title_field.getText().strip(), creator_field.getText().strip(), parseTags(tags_field.getText()));
         backToMyShares();
     }
@@ -192,26 +177,5 @@ public class AddVideoController extends ShareController {
     private void setChosenFile(Path file) {
         chosen_file = file;
         file_label.setText(file.getFileName().toString());
-    }
-
-    /**
-     * Create a row for managing share list right
-     * Row "List name  [x] Télécharger  [x] Noter  [x] Commenter", everything checked by default.
-     * 
-     * @param list_name (String) share list name
-     * @return (HBox) fxml object corresponding to the row
-     */
-    private static HBox rightsRow(String list_name) {
-        Label name = new Label(list_name);
-        Region spacer = new Region();
-        HBox.setHgrow(spacer, Priority.ALWAYS);
-        HBox row = new HBox(12, name, spacer);
-        for (String right : List.of("Télécharger", "Noter", "Commenter")) {
-            CheckBox box = new CheckBox(right);
-            box.setSelected(true);
-            row.getChildren().add(box);
-        }
-        row.getStyleClass().add("list-row");
-        return row;
     }
 }

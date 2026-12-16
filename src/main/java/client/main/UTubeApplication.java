@@ -5,7 +5,6 @@ import client.data.DataClientCore;
 import client.ihmmain.IHMMainManager;
 import client.ihmshare.IHMShareCore;
 import javafx.application.Application;
-import javafx.scene.chart.PieChart;
 import javafx.scene.text.Font;
 import javafx.stage.Stage;
 
@@ -13,7 +12,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 
-import client.ihmshare.IHMShareCore;
 
 /**
  * JavaFX entry point of the UTube client: starts the application, builds the

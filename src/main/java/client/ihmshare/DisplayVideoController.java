@@ -52,6 +52,11 @@ public class DisplayVideoController extends ShareController {
 
     private static final int MAX_RATING = 5;
 
+    /** Style of the badge of a video that is not downloaded (the default badge is green). */
+    private static final String NOT_DOWNLOADED_BADGE_STYLE =
+            "-fx-background-color: #FDECEA; -fx-text-fill: #B3261E;";
+
+
     @FXML
     private Label title_label;
     @FXML
@@ -69,17 +74,11 @@ public class DisplayVideoController extends ShareController {
     @FXML
     private Label count_label;
     @FXML
-    private VBox description_box;
-    @FXML
-    private Label description_label;
-    @FXML
     private Button download_button;
     @FXML
     private Button play_button;
     @FXML
     private Label state_badge;
-    @FXML
-    private Button access_button;
     @FXML
     private Label state_label;
     @FXML
@@ -96,6 +95,8 @@ public class DisplayVideoController extends ShareController {
     private VideoFull video_full;
     /** Number of stars selected in "Ma note" (0 = none). */
     private int selected_rating;
+    /** Check icon of the state badge (from the FXML), hidden when the video is not downloaded. */
+    private Node check_icon;
 
     // ---------- Calls from the core and from the other modules ----------
 
@@ -180,10 +181,6 @@ public class DisplayVideoController extends ShareController {
         owner_link.setText(owner != null ? owner.getPseudo() : "Inconnu·e");
         // TODO: open the user detail (11) of IHM-Main when an interface allows it
 
-        // TODO: VideoLight has no description nor share date yet (dossier §8.3): hidden for now
-        description_box.setVisible(false);
-        description_box.setManaged(false);
-
         displayState(getState());
         displayAverage();
         displayMyRating();
@@ -196,22 +193,36 @@ public class DisplayVideoController extends ShareController {
      * @param state (State) the state of the video (NOT_DOWNLAODED, DOWNLOADED, OWNER)
      */
     private void displayState(State state) {
+        // My video: playable directly. Video of another user: must be downloaded first.
         show(download_button, state == State.NOT_DOWNLOADED);
         show(play_button, state != State.NOT_DOWNLOADED);
         show(state_badge, state != State.NOT_DOWNLOADED);
-        show(access_button, state == State.OWNER);
+        show(state_badge, true); // the user always knows if the video is downloaded or not
+        if (check_icon == null) {
+            check_icon = state_badge.getGraphic();
+        }
         boolean download_pending = core.getDownloadVideo().isPending(video.getVideoId());
         download_button.setDisable(download_pending);
         switch (state) {
-            case NOT_DOWNLOADED -> state_label.setText(download_pending
-                    ? "Téléchargement en cours…"
-                    : "La vidéo sera ensuite disponible dans Mes téléchargements.");
+            case NOT_DOWNLOADED -> {
+                state_badge.setText(download_pending ? "Téléchargement en cours" : "Non téléchargée");
+                state_badge.setGraphic(null);
+                state_badge.setStyle(NOT_DOWNLOADED_BADGE_STYLE);
+                state_label.setText(download_pending
+                        ? "La vidéo pourra être regardée dès la fin du téléchargement."
+                        : "Téléchargez la vidéo pour pouvoir la regarder. "
+                                + "Elle sera ensuite disponible dans Mes téléchargements.");
+            }
             case DOWNLOADED -> {
-                state_badge.setText("Téléchargée");
+                state_badge.setText("Déjà téléchargée");
+                state_badge.setGraphic(check_icon);
+                state_badge.setStyle(null);
                 state_label.setText("Vidéo disponible hors ligne, aussi dans Mes téléchargements.");
             }
             case OWNER -> {
                 state_badge.setText("Ma vidéo");
+                state_badge.setGraphic(check_icon);
+                state_badge.setStyle(null);
                 state_label.setText("Vidéo stockée sur votre machine, visible par les listes autorisées.");
             }
         }
@@ -330,19 +341,16 @@ public class DisplayVideoController extends ShareController {
     /** "Jouer": opens the player (06). */
     @FXML
     private void playVideo() {
+        if (getState() == State.NOT_DOWNLOADED) {
+            showError("Téléchargez d'abord la vidéo pour pouvoir la regarder.");
+            return;
+        }
         if (video_full == null || video_full.getFilePath() == null) {
             showError("La vidéo n'est pas disponible sur cette machine.");
             return;
         }
         VideoPlayerController player = core.changeContent(VideoPlayerController.VIEW);
         player.loadVideo(video_full);
-    }
-
-    /** "Gérer les accès" (05c): window 08a, provided by IHM-Main. */
-    @FXML
-    private void manageAccess() {
-        // TODO: open the window 08a through the interface of IHM-Main (not available yet)
-        showError("La gestion des accès est fournie par IHM-Main, qui n'est pas encore branché.");
     }
 
     /** "Noter" (sequences "Ajout note" and "Modification note"). */

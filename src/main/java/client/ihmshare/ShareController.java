@@ -2,7 +2,6 @@ package client.ihmshare;
 
 import java.util.Optional;
 
-import client.ihmmain.Controller;
 import javafx.geometry.Pos;
 import javafx.scene.Node;
 import javafx.scene.control.Alert;
@@ -28,9 +27,14 @@ import javafx.scene.layout.VBox;
  * @author IHM-Share
  * @version 1.0
  */
-public abstract class ShareController extends Controller {
+public abstract class ShareController {
 
     protected IHMShareCore core;
+
+    /**
+     * Update the view with the current data, called by the core each time the screen is displayed
+     */
+    public abstract void refreshView();
 
     /**
      * Keep a pointer to the IHMShareCore object
